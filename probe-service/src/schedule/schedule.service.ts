@@ -1,0 +1,46 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { RunModel, RunStatus } from '../run/run.model';
+import { RunLockService } from './run-lock.service';
+import { RunQueueService } from './run-queue.service';
+import { ScheduleModel } from './schedule.model';
+
+@Injectable()
+export class ScheduleService {
+  constructor(
+    @InjectRepository(ScheduleModel) private readonly schedules: Repository<ScheduleModel>,
+    @InjectRepository(RunModel) private readonly runs: Repository<RunModel>,
+    private readonly locks: RunLockService,
+    private readonly queue: RunQueueService,
+  ) {}
+
+  async trigger(scheduleId: string, triggerType: 'SCHEDULED' | 'MANUAL') {
+    const lease = await this.locks.acquire(scheduleId, 15 * 60 * 1000);
+    if (!lease) return { status: 'SKIPPED' as const, reason: '已有任务正在执行' };
+    const schedule = await this.schedules.findOneByOrFail({ id: scheduleId });
+    if (!schedule.enabled) {
+      await this.locks.release(scheduleId, lease);
+      return { status: 'SKIPPED' as const, reason: '调度已暂停' };
+    }
+    const run = await this.runs.save(this.runs.create({
+      scheduleId,
+      scenarioVersionId: schedule.scenarioVersionId,
+      status: RunStatus.PENDING,
+      triggerType,
+      lockToken: lease,
+    }));
+    await this.queue.add(run.id, scheduleId);
+    return { status: 'QUEUED' as const, runId: run.id };
+  }
+
+  async pause(id: string): Promise<void> {
+    await this.schedules.update(id, { enabled: false });
+    await this.queue.removeBySchedule(id);
+  }
+
+  async safeCancel(id: string): Promise<void> {
+    await this.schedules.update(id, { cancelRequested: true });
+  }
+
+}

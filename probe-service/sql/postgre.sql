@@ -74,3 +74,19 @@ CREATE TABLE probe_run_context (
   encrypted_context text NOT NULL,
   updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE probe_schedule (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  scenario_version_id uuid NOT NULL REFERENCES probe_scenario_version(id),
+  environment_id uuid NOT NULL REFERENCES probe_environment(id),
+  cron_expression varchar(100),
+  interval_ms integer NOT NULL DEFAULT 600000,
+  next_run_at timestamptz NOT NULL,
+  timezone varchar(50) NOT NULL DEFAULT 'Asia/Shanghai',
+  enabled boolean NOT NULL DEFAULT true,
+  failure_threshold integer NOT NULL DEFAULT 3,
+  cancel_requested boolean NOT NULL DEFAULT false
+);
+
+ALTER TABLE probe_run ADD COLUMN lock_token varchar(100);
+ALTER TABLE probe_run ADD CONSTRAINT probe_run_schedule_fk FOREIGN KEY (schedule_id) REFERENCES probe_schedule(id);

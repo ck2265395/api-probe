@@ -13,8 +13,8 @@ export class RunModel {
   @Column({ name: 'scenario_version_id', type: 'uuid' }) scenarioVersionId!: string;
   @Column({ type: 'varchar', length: 30, default: RunStatus.PENDING }) status!: RunStatus;
   @Column({ name: 'trigger_type', length: 20 }) triggerType!: string;
+  @Column({ name: 'lock_token', length: 100, nullable: true }) lockToken!: string | null;
   @Column({ name: 'started_at', type: 'timestamptz', nullable: true }) startedAt!: Date | null;
   @Column({ name: 'finished_at', type: 'timestamptz', nullable: true }) finishedAt!: Date | null;
   @OneToMany(() => StepRunModel, (step) => step.run) steps!: StepRunModel[];
 }
-

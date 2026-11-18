@@ -1,6 +1,7 @@
 import { ApiOutlined, DashboardOutlined, HistoryOutlined, LinkOutlined, ScheduleOutlined, SettingOutlined } from '@ant-design/icons';
 import { Button, Layout, Menu, Typography } from 'antd';
 import { ReactNode } from 'react';
+import { Outlet } from 'react-router-dom';
 
 const items = [
   { key: '/', icon: <DashboardOutlined />, label: <a href="/">仪表盘</a> },
@@ -11,7 +12,7 @@ const items = [
   { key: '/webhooks', icon: <LinkOutlined />, label: <a href="/webhooks">Webhook</a> },
 ];
 
-export default function BasicLayout({ children }: { children: ReactNode }) {
+export default function BasicLayout({ children }: { children?: ReactNode }) {
   const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
   return (
     <Layout style={{ minHeight: '100vh' }}>
@@ -20,7 +21,7 @@ export default function BasicLayout({ children }: { children: ReactNode }) {
         <Menu mode="inline" selectedKeys={[pathname]} items={items} />
         <Button type="link" danger style={{ margin: 16 }} onClick={() => { localStorage.removeItem('token'); window.location.assign('/login'); }}>退出登录</Button>
       </Layout.Sider>
-      <Layout><Layout.Content>{children}</Layout.Content></Layout>
+      <Layout><Layout.Content>{children ?? <Outlet />}</Layout.Content></Layout>
     </Layout>
   );
 }

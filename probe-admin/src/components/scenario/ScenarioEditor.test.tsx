@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import '@testing-library/jest-dom/vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ScenarioEditor from './ScenarioEditor';
 
 afterEach(cleanup);
+beforeEach(() => localStorage.clear());
 
 describe('ScenarioEditor', () => {
   it('adds and edits an API request step', () => {
@@ -27,5 +28,30 @@ describe('ScenarioEditor', () => {
     fireEvent.click(screen.getByRole('button', { name: /添加断言/ }));
 
     expect(screen.getByText('状态码 等于 200')).toBeInTheDocument();
+  });
+
+  it('saves a local draft using the scenario definition shape', () => {
+    render(<ScenarioEditor />);
+
+    fireEvent.click(screen.getByRole('button', { name: /保存草稿/ }));
+
+    const draft = JSON.parse(localStorage.getItem('api-probe:scenario-draft') || '{}');
+    expect(draft.name).toBe('配置文件 CRUD 拨测');
+    expect(draft.steps[0]).toMatchObject({ id: 'login', method: 'POST', kind: 'NORMAL' });
+    expect(draft.steps[3]).toMatchObject({ id: 'delete', kind: 'CLEANUP' });
+  });
+
+  it('sends the selected step and displays its result', async () => {
+    const sendStep = vi.fn(async () => ({ status: 'SUCCESS' as const, durationMs: 28, assertions: [] }));
+    render(<ScenarioEditor sendStep={sendStep} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /发送/ }));
+
+    expect(await screen.findByText('SUCCESS')).toBeInTheDocument();
+    expect(screen.getByText('28 ms')).toBeInTheDocument();
+    expect(sendStep).toHaveBeenCalledWith(expect.objectContaining({
+      baseUrl: 'https://api.example.com',
+      step: expect.objectContaining({ id: 'login', method: 'POST' }),
+    }));
   });
 });

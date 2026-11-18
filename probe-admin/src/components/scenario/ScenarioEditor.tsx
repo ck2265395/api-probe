@@ -1,6 +1,7 @@
-import { DeleteOutlined, PlusOutlined, SendOutlined } from '@ant-design/icons';
-import { Button, Input, Select, Space, Tag, Typography } from 'antd';
+import { DeleteOutlined, PlusOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
+import { Button, Input, message, Select, Space, Tag, Typography } from 'antd';
 import { useMemo, useState } from 'react';
+import { EditorStepResult, postEditorStep, SendEditorStepReq } from '../../services/modules/scenario';
 import styles from './ScenarioEditor.module.less';
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
@@ -15,6 +16,10 @@ interface Step {
   assertions: string[];
 }
 
+interface ScenarioEditorProps {
+  sendStep?: (input: SendEditorStepReq) => Promise<EditorStepResult>;
+}
+
 const initialSteps: Step[] = [
   { id: 'login', name: '管理员登录', method: 'POST', path: '/api/v1/admin/login', assertions: ['状态码 等于 201'] },
   { id: 'list', name: '查询配置文件列表', method: 'GET', path: '/api/v1/admin/config', assertions: ['状态码 等于 200'] },
@@ -26,10 +31,36 @@ const methodColor: Record<Method, string> = {
   GET: 'blue', POST: 'green', PUT: 'gold', PATCH: 'orange', DELETE: 'red',
 };
 
-export default function ScenarioEditor() {
-  const [steps, setSteps] = useState(initialSteps);
-  const [selectedId, setSelectedId] = useState(initialSteps[0].id);
+const DRAFT_KEY = 'api-probe:scenario-draft';
+
+function loadDraftSteps(): Step[] {
+  if (typeof window === 'undefined') return initialSteps;
+  try {
+    const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (!Array.isArray(draft?.steps)) return initialSteps;
+    return draft.steps.map((step: Record<string, unknown>) => ({
+      id: String(step.id),
+      name: String(step.name),
+      method: step.method as Method,
+      path: String(step.path),
+      cleanup: step.kind === 'CLEANUP',
+      assertions: Array.isArray(step.assertions)
+        ? step.assertions.map((assertion: { expected?: unknown }) => `状态码 等于 ${String(assertion.expected ?? 200)}`)
+        : [],
+    }));
+  } catch {
+    return initialSteps;
+  }
+}
+
+export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEditorProps) {
+  const [steps, setSteps] = useState(loadDraftSteps);
+  const [selectedId, setSelectedId] = useState(() => loadDraftSteps()[0].id);
   const [tab, setTab] = useState<EditorTab>('请求体');
+  const [baseUrl, setBaseUrl] = useState('https://api.example.com');
+  const [environmentType, setEnvironmentType] = useState<SendEditorStepReq['environmentType']>('TESTING');
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<EditorStepResult | null>(null);
   const selected = useMemo(() => steps.find((step) => step.id === selectedId) || steps[0], [selectedId, steps]);
 
   const updateSelected = (patch: Partial<Step>) => {
@@ -42,8 +73,56 @@ export default function ScenarioEditor() {
     setSelectedId(step.id);
   };
 
+  const saveDraft = () => {
+    const definition = {
+      name: '配置文件 CRUD 拨测',
+      variables: {},
+      steps: steps.map((step) => ({
+        id: step.id,
+        name: step.name,
+        kind: step.cleanup ? 'CLEANUP' : 'NORMAL',
+        method: step.method,
+        path: step.path,
+        extractions: [],
+        assertions: step.assertions.map(() => ({ type: 'STATUS', operator: 'EQUALS', expected: 200 })),
+      })),
+    };
+    localStorage.setItem(DRAFT_KEY, JSON.stringify(definition));
+    void message.success('草稿已保存到当前浏览器');
+  };
+
+  const sendSelected = async () => {
+    setSending(true);
+    setResult(null);
+    try {
+      const response = await sendStep({
+        environmentType,
+        baseUrl,
+        context: {},
+        step: {
+          id: selected.id,
+          name: selected.name,
+          kind: selected.cleanup ? 'CLEANUP' : 'NORMAL',
+          method: selected.method,
+          path: selected.path,
+          extractions: [],
+          assertions: selected.assertions.map(() => ({ type: 'STATUS', operator: 'EQUALS', expected: 200 })),
+        },
+      });
+      setResult(response);
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : '发送失败');
+    } finally {
+      setSending(false);
+    }
+  };
+
   return (
     <div className={styles.editor}>
+      <div className={styles.toolbar}>
+        <Typography.Text type="secondary">本地草稿</Typography.Text>
+        <Button icon={<SaveOutlined />} onClick={saveDraft}>保存草稿</Button>
+      </div>
       <aside className={styles.stepsPanel}>
         <div className={styles.panelHeader}>
           <Typography.Text strong>执行步骤</Typography.Text>
@@ -72,7 +151,7 @@ export default function ScenarioEditor() {
         <Space.Compact block className={styles.urlBar}>
           <Select value={selected.method} options={Object.keys(methodColor).map((value) => ({ value, label: value }))} onChange={(method) => updateSelected({ method })} />
           <Input aria-label="请求路径" value={selected.path} onChange={(event) => updateSelected({ path: event.target.value })} />
-          <Button type="primary" icon={<SendOutlined />}>发送</Button>
+          <Button type="primary" loading={sending} icon={<SendOutlined />} onClick={sendSelected}>发送</Button>
         </Space.Compact>
         <div className={styles.tabs}>
           {(['请求体', '请求头', '变量提取', '断言'] as EditorTab[]).map((item) => (
@@ -91,17 +170,24 @@ export default function ScenarioEditor() {
           )}
         </div>
         <section className={styles.responsePanel}>
-          <div><Typography.Text strong>响应</Typography.Text><Tag>尚未运行</Tag></div>
-          <Typography.Text type="secondary">点击“发送”测试当前步骤，或保存后运行完整场景。</Typography.Text>
+          <div><Typography.Text strong>响应</Typography.Text><Tag color={result?.status === 'SUCCESS' ? 'success' : result ? 'error' : undefined}>{result?.status || '尚未运行'}</Tag></div>
+          {result
+            ? <Typography.Text>{result.durationMs} ms</Typography.Text>
+            : <Typography.Text type="secondary">点击“发送”测试当前步骤，或保存后运行完整场景。</Typography.Text>}
         </section>
       </main>
 
       <aside className={styles.contextPanel}>
         <div className={styles.panelHeader}><Typography.Text strong>运行上下文</Typography.Text></div>
         <label>目标环境</label>
-        <Select style={{ width: 'calc(100% - 32px)', margin: '0 16px' }} defaultValue="正式环境" options={[{ value: '本地环境' }, { value: '测试环境' }, { value: '正式环境' }]} />
+        <Select
+          style={{ width: 'calc(100% - 32px)', margin: '0 16px' }}
+          value={environmentType}
+          onChange={setEnvironmentType}
+          options={[{ value: 'DEVELOPMENT', label: '本地环境' }, { value: 'TESTING', label: '测试环境' }, { value: 'PRODUCTION', label: '正式环境' }]}
+        />
         <label>基础地址</label>
-        <Input defaultValue="https://api.example.com" />
+        <Input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
         <label>场景变量</label>
         <div className={styles.variable}><code>runId</code><span>运行时生成</span></div>
         <div className={styles.variable}><code>token</code><span>步骤 1 提取</span></div>

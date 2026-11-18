@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
+import { EditorTestModule } from './executor/editor-test.module';
 import { NotificationModule } from './notification/notification.module';
 import { NotificationModel } from './notification/notification.model';
 import { ScheduleHealthModel } from './notification/schedule-health.model';
@@ -34,5 +35,5 @@ const databaseImports = process.env.DATABASE_URL
     ]
   : [];
 
-@Module({ imports: [AuthModule, ...databaseImports] })
+@Module({ imports: [AuthModule, EditorTestModule, ...databaseImports] })
 export class AppModule {}

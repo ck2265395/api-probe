@@ -90,3 +90,29 @@ CREATE TABLE probe_schedule (
 
 ALTER TABLE probe_run ADD COLUMN lock_token varchar(100);
 ALTER TABLE probe_run ADD CONSTRAINT probe_run_schedule_fk FOREIGN KEY (schedule_id) REFERENCES probe_schedule(id);
+
+CREATE TABLE probe_schedule_health (
+  schedule_id uuid PRIMARY KEY REFERENCES probe_schedule(id) ON DELETE CASCADE,
+  consecutive_failures integer NOT NULL DEFAULT 0,
+  alerted boolean NOT NULL DEFAULT false,
+  cleanup_alerted boolean NOT NULL DEFAULT false,
+  last_run_id uuid REFERENCES probe_run(id),
+  updated_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE probe_notification (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  notification_id uuid,
+  channel_id uuid REFERENCES probe_webhook_channel(id),
+  schedule_id uuid NOT NULL REFERENCES probe_schedule(id) ON DELETE CASCADE,
+  run_id uuid NOT NULL REFERENCES probe_run(id) ON DELETE CASCADE,
+  event_type varchar(30) NOT NULL,
+  payload jsonb NOT NULL DEFAULT '{}'::jsonb,
+  status varchar(20) NOT NULL DEFAULT 'PENDING',
+  attempts integer NOT NULL DEFAULT 0,
+  response_status integer,
+  response_body text,
+  next_attempt_at timestamptz,
+  created_at timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE (notification_id, channel_id)
+);

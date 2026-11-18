@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { NotificationModule } from './notification/notification.module';
+import { NotificationModel } from './notification/notification.model';
+import { ScheduleHealthModel } from './notification/schedule-health.model';
 import { WebhookChannelModel } from './notification/webhook-channel.model';
 import { EnvironmentModel } from './platform/environment.model';
 import { PlatformModel } from './platform/platform.model';
@@ -21,7 +23,7 @@ const databaseImports = process.env.DATABASE_URL
       TypeOrmModule.forRoot({
         type: 'postgres' as const,
         url: process.env.DATABASE_URL,
-        entities: [PlatformModel, EnvironmentModel, WebhookChannelModel, ScenarioModel, ScenarioVersionModel, RunModel, StepRunModel, RunContextModel, ScheduleModel],
+        entities: [PlatformModel, EnvironmentModel, WebhookChannelModel, NotificationModel, ScheduleHealthModel, ScenarioModel, ScenarioVersionModel, RunModel, StepRunModel, RunContextModel, ScheduleModel],
         synchronize: false,
       }),
       PlatformModule,

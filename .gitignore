@@ -1,9 +1,10 @@
 node_modules/
 dist/
 coverage/
+.umi/
+.umi-production/
 .env
 .env.*
 !.env.example
 .superpowers/
 *.log
-

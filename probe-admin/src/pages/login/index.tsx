@@ -1,5 +1,5 @@
 import { LoginForm, ProFormText } from '@ant-design/pro-components';
-import { message } from 'antd';
+import { Alert, message } from 'antd';
 import { request } from '@/services/request';
 
 export default function LoginPage() {
@@ -21,6 +21,12 @@ export default function LoginPage() {
         }
       }}
     >
+      <Alert
+        type="info"
+        showIcon
+        message="开发环境账号：probe-admin / probe-admin"
+        style={{ marginBottom: 24 }}
+      />
       <ProFormText name="username" label="用户名" rules={[{ required: true }]} />
       <ProFormText.Password name="password" label="密码" rules={[{ required: true }]} />
     </LoginForm>

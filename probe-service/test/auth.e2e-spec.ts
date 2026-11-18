@@ -2,7 +2,6 @@ import { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import request = require('supertest');
 import { AppModule } from '../src/app.module';
-import { AdminService } from '../src/auth/admin.service';
 
 describe('administrator authentication', () => {
   let app: INestApplication;
@@ -12,8 +11,6 @@ describe('administrator authentication', () => {
     app = moduleRef.createNestApplication();
     await app.init();
 
-    const admins = app.get(AdminService);
-    await admins.create({ username: 'probe-admin', password: 'correct-password' });
   });
 
   afterAll(async () => {
@@ -23,7 +20,7 @@ describe('administrator authentication', () => {
   it('returns a token for valid credentials', async () => {
     const response = await request(app.getHttpServer())
       .post('/api/v1/admin/login')
-      .send({ username: 'probe-admin', password: 'correct-password' })
+      .send({ username: 'probe-admin', password: 'probe-admin' })
       .expect(201);
 
     expect(response.body).toEqual({

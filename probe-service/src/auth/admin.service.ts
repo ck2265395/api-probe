@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, OnModuleInit } from '@nestjs/common';
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'crypto';
 import { promisify } from 'util';
 import { CreateAdminReq } from './auth.dto';
@@ -12,8 +12,14 @@ interface AdminRecord {
 }
 
 @Injectable()
-export class AdminService {
+export class AdminService implements OnModuleInit {
   private readonly admins = new Map<string, AdminRecord>();
+
+  async onModuleInit(): Promise<void> {
+    if (process.env.NODE_ENV !== 'production') {
+      await this.create({ username: 'probe-admin', password: 'probe-admin' });
+    }
+  }
 
   async create(input: CreateAdminReq): Promise<{ id: string; username: string }> {
     const salt = randomBytes(16).toString('hex');
@@ -36,4 +42,3 @@ export class AdminService {
     return timingSafeEqual(stored, supplied) ? record : null;
   }
 }
-

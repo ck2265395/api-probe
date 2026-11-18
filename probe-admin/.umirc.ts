@@ -10,6 +10,7 @@ export default defineConfig({
   },
   routes: [
     { path: '/login', component: '@/pages/login' },
+    { path: '/scenarios', component: '@/pages/scenarios' },
     { path: '/', component: '@/pages/home' },
   ],
 });

@@ -1,0 +1,30 @@
+.editor { display: grid; grid-template-columns: 280px minmax(520px, 1fr) 280px; gap: 16px; min-height: calc(100vh - 180px); }
+.stepsPanel, .requestPanel, .contextPanel { background: #fff; border: 1px solid #e8ebf0; border-radius: 10px; overflow: hidden; }
+.panelHeader { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid #eef0f3; }
+.stepList { padding: 12px; }
+.step { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px; margin-bottom: 8px; text-align: left; border: 1px solid #e2e6ec; border-radius: 8px; background: #fff; cursor: pointer; }
+.step:hover, .selected { border-color: #1677ff; background: #f0f6ff; }
+.cleanup { border-style: dashed; border-color: #fa8c16; }
+.stepIndex { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 50%; background: #edf1f6; }
+.stepInfo { min-width: 0; flex: 1; display: flex; flex-direction: column; }
+.stepInfo small { color: #8c8c8c; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stepsPanel > :last-child { margin: 0 12px 12px; width: calc(100% - 24px); }
+.requestPanel { display: flex; flex-direction: column; }
+.requestTitle { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-bottom: 1px solid #eef0f3; }
+.requestTitle input { border: 0; padding-left: 0; font-weight: 600; box-shadow: none; }
+.urlBar { padding: 16px; }
+.urlBar :global(.ant-select) { width: 110px; }
+.tabs { display: flex; gap: 24px; padding: 0 16px; border-bottom: 1px solid #eef0f3; }
+.tabs button { padding: 10px 0; color: #667085; border: 0; border-bottom: 2px solid transparent; background: transparent; cursor: pointer; }
+.tabs .activeTab { color: #1677ff; border-bottom-color: #1677ff; }
+.tabContent { flex: 1; padding: 16px; }
+.empty { display: grid; place-items: center; min-height: 180px; color: #8c8c8c; border: 1px dashed #d9d9d9; border-radius: 8px; }
+.assertion { display: flex; justify-content: space-between; margin-bottom: 10px; padding: 12px; background: #f6f8fb; border-radius: 7px; }
+.responsePanel { min-height: 120px; padding: 16px; border-top: 1px solid #eef0f3; background: #fafbfc; }
+.responsePanel > div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.contextPanel { padding-bottom: 16px; }
+.contextPanel > label { display: block; margin: 16px 16px 6px; font-weight: 600; }
+.contextPanel > :global(.ant-input) { width: calc(100% - 32px); margin: 0 16px; }
+.variable { display: flex; justify-content: space-between; margin: 0 16px 8px; padding: 10px; background: #f7f8fa; border-radius: 6px; }
+.variable span { color: #8c8c8c; font-size: 12px; }
+@media (max-width: 1100px) { .editor { grid-template-columns: 240px 1fr; } .contextPanel { display: none; } }

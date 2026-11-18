@@ -11,7 +11,7 @@ export default defineConfig({
   routes: [
     { path: '/login', component: '@/pages/login' },
     {
-      path: '/', component: '@/layouts/index', routes: [
+      path: '/', component: '@/components/BasicLayout', routes: [
         { path: '/', component: '@/pages/home' },
         { path: '/platforms', component: '@/pages/platforms' },
         { path: '/scenarios', component: '@/pages/scenarios' },

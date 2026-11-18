@@ -34,5 +34,7 @@ describe('BasicLayout', () => {
     );
 
     expect(screen.getByText('平台环境内容')).toBeInTheDocument();
+    expect(screen.getAllByText('API Probe')).toHaveLength(1);
   });
 });
+

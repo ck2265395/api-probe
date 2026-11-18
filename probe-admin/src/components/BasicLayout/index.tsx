@@ -25,3 +25,4 @@ export default function BasicLayout({ children }: { children?: ReactNode }) {
     </Layout>
   );
 }
+

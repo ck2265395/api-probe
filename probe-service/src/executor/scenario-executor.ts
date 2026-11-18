@@ -43,7 +43,8 @@ export class ScenarioExecutor {
 
     for (const step of scenario.cleanupSteps) {
       const result = await this.executeOne(runId, step, context);
-      cleanupFailed ||= result.status === 'FAILED';
+      const httpStatus = (result as StepExecutionResult & { response?: { status?: number } }).response?.status;
+      cleanupFailed ||= result.status === 'FAILED' && httpStatus !== 404;
     }
 
     const status: RunStatus = cleanupFailed ? 'CLEANUP_FAILED' : normalFailed ? 'FAILED' : 'SUCCESS';

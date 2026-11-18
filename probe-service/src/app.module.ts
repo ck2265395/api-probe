@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { AuthModule } from './auth/auth.module';
 import { EditorTestModule } from './executor/editor-test.module';
+import { DashboardModule } from './dashboard/dashboard.module';
 import { NotificationModule } from './notification/notification.module';
 import { NotificationModel } from './notification/notification.model';
 import { ScheduleHealthModel } from './notification/schedule-health.model';
@@ -32,6 +33,7 @@ const databaseImports = process.env.DATABASE_URL
       ScenarioModule,
       RunModule,
       ScheduleModule,
+      DashboardModule,
     ]
   : [];
 

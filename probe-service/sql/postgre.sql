@@ -85,6 +85,7 @@ CREATE TABLE probe_schedule (
   timezone varchar(50) NOT NULL DEFAULT 'Asia/Shanghai',
   enabled boolean NOT NULL DEFAULT true,
   failure_threshold integer NOT NULL DEFAULT 3,
+  webhook_channel_ids jsonb NOT NULL DEFAULT '[]'::jsonb,
   cancel_requested boolean NOT NULL DEFAULT false
 );
 

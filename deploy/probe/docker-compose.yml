@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: api_probe
+      POSTGRES_USER: api_probe
+      POSTGRES_PASSWORD: api_probe
+    volumes:
+      - probe-postgres:/var/lib/postgresql/data
+      - ../../probe-service/sql/postgre.sql:/docker-entrypoint-initdb.d/001-schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U api_probe"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    volumes: ["probe-redis:/data"]
+  probe-service:
+    build: { context: ../.., dockerfile: probe-service/Dockerfile }
+    environment:
+      NODE_ENV: production
+      PORT: 12000
+      DATABASE_URL: postgresql://api_probe:api_probe@postgres:5432/api_probe
+      REDIS_URL: redis://redis:6379
+      PROBE_MASTER_KEY: ${PROBE_MASTER_KEY}
+      PROBE_ADMIN_USERNAME: ${PROBE_ADMIN_USERNAME:-probe-admin}
+      PROBE_ADMIN_PASSWORD: ${PROBE_ADMIN_PASSWORD}
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_started }
+  probe-admin:
+    build: { context: ../.., dockerfile: probe-admin/Dockerfile }
+    ports: ["8080:80"]
+    depends_on: [probe-service]
+volumes:
+  probe-postgres:
+  probe-redis:

@@ -1,0 +1,26 @@
+import { ApiOutlined, DashboardOutlined, HistoryOutlined, LinkOutlined, ScheduleOutlined, SettingOutlined } from '@ant-design/icons';
+import { Button, Layout, Menu, Typography } from 'antd';
+import { ReactNode } from 'react';
+
+const items = [
+  { key: '/', icon: <DashboardOutlined />, label: <a href="/">仪表盘</a> },
+  { key: '/platforms', icon: <SettingOutlined />, label: <a href="/platforms">平台环境</a> },
+  { key: '/scenarios', icon: <ApiOutlined />, label: <a href="/scenarios">场景编辑</a> },
+  { key: '/schedules', icon: <ScheduleOutlined />, label: <a href="/schedules">调度任务</a> },
+  { key: '/runs', icon: <HistoryOutlined />, label: <a href="/runs">运行记录</a> },
+  { key: '/webhooks', icon: <LinkOutlined />, label: <a href="/webhooks">Webhook</a> },
+];
+
+export default function BasicLayout({ children }: { children: ReactNode }) {
+  const pathname = typeof window === 'undefined' ? '/' : window.location.pathname;
+  return (
+    <Layout style={{ minHeight: '100vh' }}>
+      <Layout.Sider theme="light" width={220}>
+        <Typography.Title level={4} style={{ padding: 20, margin: 0 }}>API Probe</Typography.Title>
+        <Menu mode="inline" selectedKeys={[pathname]} items={items} />
+        <Button type="link" danger style={{ margin: 16 }} onClick={() => { localStorage.removeItem('token'); window.location.assign('/login'); }}>退出登录</Button>
+      </Layout.Sider>
+      <Layout><Layout.Content>{children}</Layout.Content></Layout>
+    </Layout>
+  );
+}

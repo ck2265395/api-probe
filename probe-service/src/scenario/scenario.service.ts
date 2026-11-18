@@ -14,11 +14,21 @@ export class ScenarioService {
     @InjectRepository(ScenarioVersionModel) private readonly versions: Repository<ScenarioVersionModel>,
   ) {}
 
+  list() {
+    return this.scenarios.find({ order: { name: 'ASC' } });
+  }
+
+  async detail(id: string) {
+    const scenario = await this.scenarios.findOneByOrFail({ id });
+    const version = await this.versions.findOne({ where: { scenarioId: id }, order: { version: 'DESC' } });
+    return { ...scenario, version };
+  }
+
   async create(platformId: string, definition: ScenarioDefinition, type: EnvironmentType, variables: string[]) {
     compileScenario(definition, type, variables);
     const scenario = await this.scenarios.save(this.scenarios.create({ platformId, name: definition.name, currentVersion: 1 }));
-    await this.versions.save(this.versions.create({ scenarioId: scenario.id, version: 1, definition: structuredClone(definition) }));
-    return scenario;
+    const savedVersion = await this.versions.save(this.versions.create({ scenarioId: scenario.id, version: 1, definition: structuredClone(definition) }));
+    return { ...scenario, versionId: savedVersion.id };
   }
 
   async saveVersion(id: string, definition: ScenarioDefinition, type: EnvironmentType, variables: string[]) {
@@ -26,15 +36,14 @@ export class ScenarioService {
     const scenario = await this.scenarios.findOneByOrFail({ id });
     const latest = (await this.versions.maximum('version', { scenarioId: id })) || 0;
     const version = latest + 1;
-    await this.versions.save(this.versions.create({ scenarioId: id, version, definition: structuredClone(definition) }));
+    const savedVersion = await this.versions.save(this.versions.create({ scenarioId: id, version, definition: structuredClone(definition) }));
     scenario.name = definition.name;
     scenario.currentVersion = version;
     await this.scenarios.save(scenario);
-    return { id, version };
+    return { id, version, versionId: savedVersion.id };
   }
 
   validate(definition: ScenarioDefinition, type: EnvironmentType, variables: string[]) {
     return compileScenario(definition, type, variables);
   }
 }
-

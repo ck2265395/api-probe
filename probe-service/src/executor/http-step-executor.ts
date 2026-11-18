@@ -19,6 +19,7 @@ export class HttpStepExecutor extends StepExecutionPort {
     request: Record<string, unknown>;
     assertions: ReturnType<AssertionEngine['evaluate']>;
     durationMs: number;
+    response: { status: number; headers: Record<string, string | string[] | undefined>; body: unknown };
   }> {
     const request = {
       url: `${String(context.baseUrl).replace(/\/$/, '')}${this.renderer.render(step.path, context)}`,
@@ -36,7 +37,7 @@ export class HttpStepExecutor extends StepExecutionPort {
       status: response.status,
       durationMs,
       headers: response.headers as Record<string, string | string[] | undefined>,
-      body: response.data,
+      body: this.limitBody(response.data),
     };
     const assertions = this.assertionsEngine.evaluate(normalized, step.assertions);
     const extracted = this.extractor.extract(normalized, step.extractions);
@@ -51,6 +52,16 @@ export class HttpStepExecutor extends StepExecutionPort {
       request,
       assertions,
       durationMs,
+      response: { status: normalized.status, headers: normalized.headers, body: normalized.body },
     };
+  }
+
+  private limitBody(body: unknown): unknown {
+    try {
+      const serialized = JSON.stringify(body);
+      return serialized.length > 100000 ? `${serialized.slice(0, 100000)}…[truncated]` : body;
+    } catch {
+      return '[unserializable response]';
+    }
   }
 }

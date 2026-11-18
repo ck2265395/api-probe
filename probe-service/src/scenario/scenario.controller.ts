@@ -1,4 +1,4 @@
-import { Body, Controller, Param, Post, Put, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../auth/session.guard';
 import { success } from '../common/response';
 import { EnvironmentType } from '../platform/environment.model';
@@ -15,6 +15,8 @@ interface ScenarioWriteBody {
 @UseGuards(SessionGuard)
 export class ScenarioController {
   constructor(private readonly service: ScenarioService) {}
+  @Get() async list() { return success(await this.service.list()); }
+  @Get(':id') async detail(@Param('id') id: string) { return success(await this.service.detail(id)); }
   @Post('validate') validate(@Body() body: ScenarioWriteBody) {
     return success(this.service.validate(body.definition, body.environmentType, body.environmentVariableNames || []));
   }
@@ -25,4 +27,3 @@ export class ScenarioController {
     return success(await this.service.saveVersion(id, body.definition, body.environmentType, body.environmentVariableNames || []));
   }
 }
-

@@ -15,6 +15,25 @@ export class ScheduleService {
     private readonly queue: RunQueueService,
   ) {}
 
+  list() {
+    return this.schedules.find({ order: { nextRunAt: 'ASC' } });
+  }
+
+  create(input: Partial<ScheduleModel>) {
+    return this.schedules.save(this.schedules.create({
+      scenarioVersionId: input.scenarioVersionId!,
+      environmentId: input.environmentId!,
+      cronExpression: input.cronExpression || null,
+      intervalMs: input.intervalMs || 600000,
+      nextRunAt: input.nextRunAt ? new Date(input.nextRunAt) : new Date(Date.now() + (input.intervalMs || 600000)),
+      timezone: input.timezone || 'Asia/Shanghai',
+      failureThreshold: input.failureThreshold || 3,
+      webhookChannelIds: input.webhookChannelIds || [],
+      enabled: true,
+      cancelRequested: false,
+    }));
+  }
+
   async trigger(scheduleId: string, triggerType: 'SCHEDULED' | 'MANUAL') {
     const lease = await this.locks.acquire(scheduleId, 15 * 60 * 1000);
     if (!lease) return { status: 'SKIPPED' as const, reason: '已有任务正在执行' };
@@ -41,6 +60,10 @@ export class ScheduleService {
 
   async safeCancel(id: string): Promise<void> {
     await this.schedules.update(id, { cancelRequested: true });
+  }
+
+  async resume(id: string): Promise<void> {
+    await this.schedules.update(id, { enabled: true, cancelRequested: false, nextRunAt: new Date() });
   }
 
 }

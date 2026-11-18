@@ -19,7 +19,7 @@ export class PlatformService {
   }
 
   listPlatforms(): Promise<PlatformModel[]> {
-    return this.platforms.find({ order: { name: 'ASC' } });
+    return this.platforms.find({ relations: { environments: true }, order: { name: 'ASC' } });
   }
 
   async createEnvironment(platformId: string, input: CreateEnvironmentReq) {
@@ -47,4 +47,3 @@ export class PlatformService {
     };
   }
 }
-

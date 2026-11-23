@@ -8,6 +8,14 @@ afterEach(cleanup);
 beforeEach(() => localStorage.clear());
 
 describe('ScenarioEditor', () => {
+  it('keeps the toolbar row compact so panels start at the top', () => {
+    const { container } = render(<ScenarioEditor />);
+    const editor = container.firstElementChild;
+
+    expect(editor).not.toBeNull();
+    expect(getComputedStyle(editor as Element).gridTemplateRows).toBe('auto 1fr');
+  });
+
   it('adds and edits an API request step', () => {
     render(<ScenarioEditor />);
 

@@ -179,7 +179,7 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
   };
 
   return (
-    <div className={styles.editor}>
+    <div className={styles.editor} style={{ gridTemplateRows: 'auto 1fr' }}>
       <div className={styles.toolbar}>
         <Typography.Text type="secondary">本地草稿</Typography.Text>
         <Button icon={<SaveOutlined />} onClick={saveDraft}>保存草稿</Button>

@@ -16,8 +16,9 @@ export class AdminService implements OnModuleInit {
   private readonly admins = new Map<string, AdminRecord>();
 
   async onModuleInit(): Promise<void> {
-    const username = process.env.PROBE_ADMIN_USERNAME || (process.env.NODE_ENV !== 'production' ? 'probe-admin' : '');
-    const password = process.env.PROBE_ADMIN_PASSWORD || (process.env.NODE_ENV !== 'production' ? 'probe-admin' : '');
+    const isProduction = ['prod', 'production'].includes((process.env.NODE_ENV || '').toLowerCase());
+    const username = process.env.PROBE_ADMIN_USERNAME || (!isProduction ? 'probe-admin' : '');
+    const password = process.env.PROBE_ADMIN_PASSWORD || (!isProduction ? 'probe-admin' : '');
     if (username && password) await this.create({ username, password });
   }
 

@@ -52,6 +52,15 @@ describe('loadEnvironmentFiles', () => {
     expect(target.DATABASE_URL).toBe('from-process');
   });
 
+  it('does not overwrite a process value whose key uses different casing', () => {
+    writeFileSync(join(rootDir, '.env'), 'DATABASE_URL=from-file\n');
+    const target: NodeJS.ProcessEnv = { database_url: 'from-process' };
+
+    loadEnvironmentFiles({ rootDir, target });
+
+    expect(target).toEqual({ database_url: 'from-process' });
+  });
+
   it('skips missing files', () => {
     const target: NodeJS.ProcessEnv = {};
 

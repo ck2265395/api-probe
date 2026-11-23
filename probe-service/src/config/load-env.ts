@@ -20,7 +20,7 @@ function environmentFile(nodeEnv: string): string {
 export function loadEnvironmentFiles(options: LoadEnvironmentFilesOptions = {}): void {
   const rootDir = options.rootDir || resolve(__dirname, '../../..');
   const target = options.target || process.env;
-  const initialKeys = new Set(Object.keys(target));
+  const initialKeys = new Set(Object.keys(target).map((key) => key.toLowerCase()));
   const values: Record<string, string> = {};
 
   for (const filename of ['.env', environmentFile(options.nodeEnv || target.NODE_ENV || 'local')]) {
@@ -29,6 +29,6 @@ export function loadEnvironmentFiles(options: LoadEnvironmentFilesOptions = {}):
   }
 
   for (const [key, value] of Object.entries(values)) {
-    if (!initialKeys.has(key)) target[key] = value;
+    if (!initialKeys.has(key.toLowerCase())) target[key] = value;
   }
 }

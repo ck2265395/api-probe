@@ -1,6 +1,6 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
-import { Button, Input, message, Select, Space, Tag, Typography } from 'antd';
-import { useMemo, useState } from 'react';
+import { Button, Input, InputNumber, message, Select, Space, Tag, Typography } from 'antd';
+import { useEffect, useMemo, useState } from 'react';
 import { EditorStepResult, postEditorStep, postScenario, putScenario, SendEditorStepReq } from '../../services/modules/scenario';
 import styles from './ScenarioEditor.module.less';
 
@@ -36,10 +36,38 @@ const methodColor: Record<Method, string> = {
 
 const DRAFT_KEY = 'api-probe:scenario-draft';
 
+interface EditorContextDraft {
+  baseUrl: string;
+  environmentType: SendEditorStepReq['environmentType'];
+  platformId: string;
+}
+
+function loadDraftContext(): EditorContextDraft {
+  const fallback: EditorContextDraft = { baseUrl: 'https://api.example.com', environmentType: 'TESTING', platformId: '' };
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const context = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')?.editorContext;
+    if (!context || typeof context !== 'object') return fallback;
+    return {
+      baseUrl: typeof context.baseUrl === 'string' ? context.baseUrl : fallback.baseUrl,
+      environmentType: ['DEVELOPMENT', 'TESTING', 'PRODUCTION'].includes(context.environmentType) ? context.environmentType : fallback.environmentType,
+      platformId: typeof context.platformId === 'string' ? context.platformId : fallback.platformId,
+    };
+  } catch {
+    return fallback;
+  }
+}
+
+function toStatusAssertion(assertion: string) {
+  const expected = Number(assertion.match(/\d{3}/)?.[0] ?? 200);
+  return { type: 'STATUS', operator: 'EQUALS', expected };
+}
+
 function loadDraftSteps(): Step[] {
   if (typeof window === 'undefined') return initialSteps;
   try {
     const draft = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if (Array.isArray(draft?.editorSteps)) return draft.editorSteps as Step[];
     if (!Array.isArray(draft?.steps)) return initialSteps;
     return draft.steps.map((step: Record<string, unknown>) => ({
       id: String(step.id),
@@ -60,15 +88,16 @@ function loadDraftSteps(): Step[] {
 }
 
 export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEditorProps) {
+  const initialContext = useMemo(loadDraftContext, []);
   const [steps, setSteps] = useState(loadDraftSteps);
   const [selectedId, setSelectedId] = useState(() => loadDraftSteps()[0].id);
   const [tab, setTab] = useState<EditorTab>('请求体');
-  const [baseUrl, setBaseUrl] = useState('https://api.example.com');
-  const [environmentType, setEnvironmentType] = useState<SendEditorStepReq['environmentType']>('TESTING');
+  const [baseUrl, setBaseUrl] = useState(initialContext.baseUrl);
+  const [environmentType, setEnvironmentType] = useState<SendEditorStepReq['environmentType']>(initialContext.environmentType);
   const [sending, setSending] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [result, setResult] = useState<EditorStepResult | null>(null);
-  const [platformId, setPlatformId] = useState('');
+  const [platformId, setPlatformId] = useState(initialContext.platformId);
   const [scenarioId, setScenarioId] = useState(() => typeof window === 'undefined' ? '' : localStorage.getItem('api-probe:scenario-id') || '');
   const [scenarioVersionId, setScenarioVersionId] = useState(() => typeof window === 'undefined' ? '' : localStorage.getItem('api-probe:scenario-version-id') || '');
   const selected = useMemo(() => steps.find((step) => step.id === selectedId) || steps[0], [selectedId, steps]);
@@ -103,6 +132,15 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
     const remaining = steps.filter((item) => item.id !== selected.id); setSteps(remaining); setSelectedId(remaining[0].id);
   };
 
+  const updateAssertionStatus = (index: number, expected: number | null) => {
+    if (expected === null) return;
+    updateSelected({ assertions: selected.assertions.map((item, itemIndex) => itemIndex === index ? `状态码 等于 ${expected}` : item) });
+  };
+
+  const removeAssertion = (index: number) => {
+    updateSelected({ assertions: selected.assertions.filter((_, itemIndex) => itemIndex !== index) });
+  };
+
   const buildDefinition = () => {
     return {
       name: '配置文件 CRUD 拨测',
@@ -119,16 +157,27 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
           const [name, expression] = item.split('←').map((part) => part.trim());
           return { name, source: 'JSON_PATH', expression, ...(name === 'token' ? { sensitive: true } : {}) };
         }),
-        assertions: step.assertions.map(() => ({ type: 'STATUS', operator: 'EQUALS', expected: 200 })),
+        assertions: step.assertions.map(toStatusAssertion),
         ...(step.id === 'create' ? { lifecycle: { action: 'CREATE', resourceIdVariable: 'configId' } } : {}),
         ...(step.cleanup ? { cleanupForStepId: 'create', retryableCleanup: true } : {}),
       })),
     };
   };
 
+  useEffect(() => {
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      ...buildDefinition(),
+      editorSteps: steps,
+      editorContext: { baseUrl, environmentType, platformId },
+    }));
+  }, [steps, baseUrl, environmentType, platformId]);
+
   const saveDraft = () => {
-    const definition = buildDefinition();
-    localStorage.setItem(DRAFT_KEY, JSON.stringify(definition));
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({
+      ...buildDefinition(),
+      editorSteps: steps,
+      editorContext: { baseUrl, environmentType, platformId },
+    }));
     void message.success('草稿已保存到当前浏览器');
   };
 
@@ -167,7 +216,7 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
           headers: Object.fromEntries(selected.headersText.split('\n').filter(Boolean).map((line) => { const index = line.indexOf(':'); return [line.slice(0, index).trim(), line.slice(index + 1).trim()]; })),
           body: selected.bodyText ? (() => { try { return JSON.parse(selected.bodyText); } catch { return selected.bodyText; } })() : undefined,
           extractions: [],
-          assertions: selected.assertions.map(() => ({ type: 'STATUS', operator: 'EQUALS', expected: 200 })),
+          assertions: selected.assertions.map(toStatusAssertion),
         },
       });
       setResult(response);
@@ -225,12 +274,26 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
           ))}
         </div>
         <div className={styles.tabContent}>
-          {tab === '请求体' && <Input.TextArea rows={12} value={selected.bodyText} onChange={(event) => updateSelected({ bodyText: event.target.value })} placeholder="JSON 请求体" />}
+          {tab === '请求体' && <Input.TextArea aria-label="请求体内容" rows={12} value={selected.bodyText} onChange={(event) => updateSelected({ bodyText: event.target.value })} placeholder="JSON 请求体" />}
           {tab === '请求头' && <Input.TextArea rows={12} value={selected.headersText} onChange={(event) => updateSelected({ headersText: event.target.value })} placeholder="每行一个 Header: value" />}
           {tab === '变量提取' && <div>{selected.extractions.map((item) => <div className={styles.assertion} key={item}>{item}</div>)}<Button type="dashed" onClick={() => updateSelected({ extractions: [...selected.extractions, `variable${selected.extractions.length + 1} ← $.data.value`] })}>添加变量提取</Button></div>}
           {tab === '断言' && (
             <div>
-              {selected.assertions.map((assertion, index) => <div className={styles.assertion} key={`${assertion}-${index}`}><span>{assertion}</span><DeleteOutlined /></div>)}
+              {selected.assertions.map((assertion, index) => (
+                <div className={styles.assertion} key={`${selected.id}-${index}`}>
+                  <Space>
+                    <span>状态码 等于</span>
+                    <InputNumber<number>
+                      aria-label={`期望状态码 ${index + 1}`}
+                      min={100}
+                      max={599}
+                      value={toStatusAssertion(assertion).expected}
+                      onChange={(value) => updateAssertionStatus(index, value)}
+                    />
+                  </Space>
+                  <Button type="text" danger aria-label={`删除断言 ${index + 1}`} icon={<DeleteOutlined />} onClick={() => removeAssertion(index)} />
+                </div>
+              ))}
               <Button type="dashed" icon={<PlusOutlined />} onClick={() => updateSelected({ assertions: [...selected.assertions, '状态码 等于 200'] })}>添加断言</Button>
             </div>
           )}
@@ -238,7 +301,18 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
         <section className={styles.responsePanel}>
           <div><Typography.Text strong>响应</Typography.Text><Tag color={result?.status === 'SUCCESS' ? 'success' : result ? 'error' : undefined}>{result?.status || '尚未运行'}</Tag></div>
           {result
-            ? <Typography.Text>{result.durationMs} ms</Typography.Text>
+            ? <div className={styles.responseDetails}>
+                <Space className={styles.responseMeta}>
+                  <Typography.Text>{result.durationMs} ms</Typography.Text>
+                  <Typography.Text>HTTP {result.response.status}</Typography.Text>
+                </Space>
+                {result.assertions.map((assertion, index) => (
+                  <Typography.Text key={`${assertion.message}-${index}`} type={assertion.passed ? 'success' : 'danger'}>
+                    {assertion.message}（实际：{String(assertion.actual)}，期望：{String(assertion.expected)}）
+                  </Typography.Text>
+                ))}
+                <pre>{JSON.stringify(result.response.body, null, 2)}</pre>
+              </div>
             : <Typography.Text type="secondary">点击“发送”测试当前步骤，或保存后运行完整场景。</Typography.Text>}
         </section>
       </main>
@@ -253,7 +327,7 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
           options={[{ value: 'DEVELOPMENT', label: '本地环境' }, { value: 'TESTING', label: '测试环境' }, { value: 'PRODUCTION', label: '正式环境' }]}
         />
         <label>基础地址</label>
-        <Input value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
+        <Input aria-label="基础地址" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />
         <label>场景变量</label>
         <div className={styles.variable}><code>runId</code><span>运行时生成</span></div>
         <div className={styles.variable}><code>token</code><span>步骤 1 提取</span></div>

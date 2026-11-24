@@ -34,8 +34,53 @@ describe('PlatformService', () => {
       baseUrl: 'https://api.example.com',
       variables: { region: 'cn' },
       configuredSecrets: ['password', 'username'],
+      tlsVerify: true,
+      timeoutMs: 10000,
+      enabled: true,
     });
     expect(JSON.stringify(saved[0])).not.toContain('plain-password');
     expect(JSON.stringify(saved[0])).not.toContain('probe-user');
+  });
+
+  it('returns environment variables without encrypted secret payloads', async () => {
+    const platformRepository = {
+      find: async () => [{
+        id: 'platform-1', name: 'Moondrop', code: 'moondrop', enabled: true,
+        environments: [{
+          id: 'env-1', platformId: 'platform-1', name: '测试环境', type: EnvironmentType.TESTING,
+          baseUrl: 'https://test.example.com', variables: { region: 'cn' },
+          encryptedSecrets: { password: 'v1.encrypted' }, tlsVerify: true, timeoutMs: 10000, enabled: true,
+        }],
+      }],
+    };
+    const service = new PlatformService(platformRepository as never, {} as never, {} as never);
+
+    const result = await service.listPlatforms();
+
+    expect(result[0].environments[0]).toMatchObject({ variables: { region: 'cn' }, configuredSecrets: ['password'] });
+    expect(JSON.stringify(result)).not.toContain('v1.encrypted');
+    expect(JSON.stringify(result)).not.toContain('encryptedSecrets');
+  });
+
+  it('updates variables and encrypts only newly submitted secret values', async () => {
+    const existing = {
+      id: 'env-1', platformId: 'platform-1', name: '测试环境', type: EnvironmentType.TESTING,
+      baseUrl: 'https://old.example.com', variables: { region: 'cn' },
+      encryptedSecrets: { username: 'existing-ciphertext' }, tlsVerify: true, timeoutMs: 10000, enabled: true,
+    };
+    const environmentRepository = {
+      findOneBy: async () => existing,
+      save: async (value: typeof existing) => value,
+    };
+    const crypto = { encrypt: (value: string) => `encrypted:${value}` };
+    const service = new PlatformService({} as never, environmentRepository as never, crypto as never);
+
+    const result = await service.updateEnvironment('platform-1', 'env-1', {
+      baseUrl: 'https://new.example.com/', variables: { region: 'us' }, secrets: { password: 'new-password' },
+    });
+
+    expect(existing.encryptedSecrets).toEqual({ username: 'existing-ciphertext', password: 'encrypted:new-password' });
+    expect(result).toMatchObject({ baseUrl: 'https://new.example.com', variables: { region: 'us' }, configuredSecrets: ['password', 'username'] });
+    expect(JSON.stringify(result)).not.toContain('new-password');
   });
 });

@@ -35,7 +35,16 @@ describe('ScenarioEditor', () => {
     fireEvent.click(screen.getByRole('tab', { name: '断言' }));
     fireEvent.click(screen.getByRole('button', { name: /添加断言/ }));
 
-    expect(screen.getByText('状态码 等于 200')).toBeInTheDocument();
+    expect(screen.getByLabelText('期望状态码 2')).toHaveValue('200');
+  });
+
+  it('edits the expected status code of an assertion', () => {
+    render(<ScenarioEditor />);
+
+    fireEvent.click(screen.getByRole('tab', { name: '断言' }));
+    fireEvent.change(screen.getByLabelText('期望状态码 1'), { target: { value: '202' } });
+
+    expect(screen.getByLabelText('期望状态码 1')).toHaveValue('202');
   });
 
   it('saves a local draft using the scenario definition shape', () => {
@@ -49,17 +58,40 @@ describe('ScenarioEditor', () => {
     expect(draft.steps[3]).toMatchObject({ id: 'delete', kind: 'CLEANUP' });
   });
 
+  it('restores request and runtime context after a refresh', () => {
+    const view = render(<ScenarioEditor />);
+
+    fireEvent.change(screen.getByLabelText('请求体内容'), { target: { value: '{"email":"probe@example.com"}' } });
+    fireEvent.change(screen.getByLabelText('基础地址'), { target: { value: 'http://localhost:5000' } });
+    view.unmount();
+
+    render(<ScenarioEditor />);
+    expect(screen.getByLabelText('请求体内容')).toHaveValue('{"email":"probe@example.com"}');
+    expect(screen.getByLabelText('基础地址')).toHaveValue('http://localhost:5000');
+  });
+
   it('sends the selected step and displays its result', async () => {
-    const sendStep = vi.fn(async () => ({ status: 'SUCCESS' as const, durationMs: 28, assertions: [] }));
+    const sendStep = vi.fn(async () => ({
+      status: 'SUCCESS' as const,
+      durationMs: 28,
+      assertions: [{ passed: true, message: '状态码断言通过', actual: 201, expected: 201 }],
+      response: { status: 201, headers: {}, body: { code: 0 } },
+    }));
     render(<ScenarioEditor sendStep={sendStep} />);
 
     fireEvent.click(screen.getByRole('button', { name: /发送/ }));
 
     expect(await screen.findByText('SUCCESS')).toBeInTheDocument();
     expect(screen.getByText('28 ms')).toBeInTheDocument();
+    expect(screen.getByText('HTTP 201')).toBeInTheDocument();
+    expect(screen.getByText(/"code": 0/)).toBeInTheDocument();
     expect(sendStep).toHaveBeenCalledWith(expect.objectContaining({
       baseUrl: 'https://api.example.com',
-      step: expect.objectContaining({ id: 'login', method: 'POST' }),
+      step: expect.objectContaining({
+        id: 'login',
+        method: 'POST',
+        assertions: [{ type: 'STATUS', operator: 'EQUALS', expected: 201 }],
+      }),
     }));
   });
 });

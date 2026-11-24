@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
+import { ApiException } from '../common/api-exception';
 import { CryptoService } from '../common/crypto.service';
-import { CreateEnvironmentReq, CreatePlatformReq } from './platform.dto';
+import { CreateEnvironmentReq, CreatePlatformReq, UpdateEnvironmentReq } from './platform.dto';
 import { EnvironmentModel } from './environment.model';
 import { PlatformModel } from './platform.model';
 
@@ -18,8 +19,16 @@ export class PlatformService {
     return this.platforms.save(this.platforms.create(input));
   }
 
-  listPlatforms(): Promise<PlatformModel[]> {
-    return this.platforms.find({ relations: { environments: true }, order: { name: 'ASC' } });
+  async listPlatforms() {
+    const platforms = await this.platforms.find({ relations: { environments: true }, order: { name: 'ASC' } });
+    return platforms.map((platform) => ({
+      id: platform.id,
+      name: platform.name,
+      code: platform.code,
+      description: platform.description,
+      enabled: platform.enabled,
+      environments: (platform.environments || []).map((environment) => this.environmentView(environment)),
+    }));
   }
 
   async createEnvironment(platformId: string, input: CreateEnvironmentReq) {
@@ -35,15 +44,42 @@ export class PlatformService {
       encryptedSecrets,
       tlsVerify: input.tlsVerify ?? true,
       timeoutMs: input.timeoutMs ?? 10000,
+      enabled: input.enabled ?? true,
     }));
+    return this.environmentView(saved);
+  }
+
+  async updateEnvironment(platformId: string, environmentId: string, input: UpdateEnvironmentReq) {
+    const environment = await this.environments.findOneBy({ id: environmentId, platformId });
+    if (!environment) throw new ApiException(4004, '环境不存在');
+    if (input.name !== undefined) environment.name = input.name;
+    if (input.type !== undefined) environment.type = input.type;
+    if (input.baseUrl !== undefined) environment.baseUrl = input.baseUrl.replace(/\/$/, '');
+    if (input.variables !== undefined) environment.variables = input.variables;
+    if (input.tlsVerify !== undefined) environment.tlsVerify = input.tlsVerify;
+    if (input.timeoutMs !== undefined) environment.timeoutMs = input.timeoutMs;
+    if (input.enabled !== undefined) environment.enabled = input.enabled;
+    if (input.secrets) {
+      environment.encryptedSecrets = {
+        ...environment.encryptedSecrets,
+        ...Object.fromEntries(Object.entries(input.secrets).map(([key, value]) => [key, this.crypto.encrypt(value)])),
+      };
+    }
+    return this.environmentView(await this.environments.save(environment));
+  }
+
+  private environmentView(environment: EnvironmentModel) {
     return {
-      id: saved.id,
-      platformId: saved.platformId,
-      name: saved.name,
-      type: saved.type,
-      baseUrl: saved.baseUrl,
-      variables: saved.variables,
-      configuredSecrets: Object.keys(saved.encryptedSecrets).sort(),
+      id: environment.id,
+      platformId: environment.platformId,
+      name: environment.name,
+      type: environment.type,
+      baseUrl: environment.baseUrl,
+      variables: environment.variables,
+      configuredSecrets: Object.keys(environment.encryptedSecrets).sort(),
+      tlsVerify: environment.tlsVerify,
+      timeoutMs: environment.timeoutMs,
+      enabled: environment.enabled,
     };
   }
 }

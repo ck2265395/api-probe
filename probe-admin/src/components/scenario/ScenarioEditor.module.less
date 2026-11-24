@@ -23,6 +23,9 @@
 .assertion { display: flex; justify-content: space-between; margin-bottom: 10px; padding: 12px; background: #f6f8fb; border-radius: 7px; }
 .responsePanel { min-height: 120px; padding: 16px; border-top: 1px solid #eef0f3; background: #fafbfc; }
 .responsePanel > div { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.responsePanel > .responseDetails { display: flex; align-items: stretch; flex-direction: column; gap: 10px; margin-bottom: 0; }
+.responseMeta { justify-content: flex-start; }
+.responseDetails pre { max-height: 240px; margin: 0; padding: 12px; overflow: auto; white-space: pre-wrap; word-break: break-word; background: #f0f2f5; border-radius: 6px; }
 .contextPanel { padding-bottom: 16px; }
 .contextPanel > label { display: block; margin: 16px 16px 6px; font-weight: 600; }
 .contextPanel > :global(.ant-input) { width: calc(100% - 32px); margin: 0 16px; }

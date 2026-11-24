@@ -1,7 +1,7 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, Put, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../auth/session.guard';
 import { success } from '../common/response';
-import { CreateEnvironmentReq, CreatePlatformReq } from './platform.dto';
+import { CreateEnvironmentReq, CreatePlatformReq, UpdateEnvironmentReq } from './platform.dto';
 import { PlatformService } from './platform.service';
 
 @Controller('api/v1/admin/platforms')
@@ -14,5 +14,12 @@ export class PlatformController {
   async createEnvironment(@Param('platformId') id: string, @Body() input: CreateEnvironmentReq) {
     return success(await this.service.createEnvironment(id, input));
   }
+  @Put(':platformId/environments/:environmentId')
+  async updateEnvironment(
+    @Param('platformId') platformId: string,
+    @Param('environmentId') environmentId: string,
+    @Body() input: UpdateEnvironmentReq,
+  ) {
+    return success(await this.service.updateEnvironment(platformId, environmentId, input));
+  }
 }
-

@@ -4,6 +4,7 @@ export interface EditorStepResult {
   status: 'SUCCESS' | 'FAILED';
   durationMs: number;
   assertions: Array<{ passed: boolean; message: string; actual?: unknown; expected?: unknown }>;
+  response: { status: number; headers: Record<string, string | string[] | undefined>; body: unknown };
 }
 
 export interface SendEditorStepReq {

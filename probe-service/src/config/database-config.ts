@@ -16,5 +16,6 @@ export function resolveDatabaseConfig(env: NodeJS.ProcessEnv = process.env): Pos
 
 export function resolveRedisUrl(env: NodeJS.ProcessEnv = process.env): string {
   if (env.REDIS_URL) return env.REDIS_URL;
-  return `redis://${env.REDIS_HOST || '127.0.0.1'}:${env.REDIS_PORT || '6379'}`;
+  const authentication = env.REDIS_PASSWORD ? `:${encodeURIComponent(env.REDIS_PASSWORD)}@` : '';
+  return `redis://${authentication}${env.REDIS_HOST || '127.0.0.1'}:${env.REDIS_PORT || '6379'}`;
 }

@@ -44,4 +44,12 @@ describe('database configuration', () => {
       .toBe('redis://127.0.0.2:6381');
     expect(resolveRedisUrl({})).toBe('redis://127.0.0.1:6379');
   });
+
+  it('encodes REDIS_PASSWORD when building the Redis URL', () => {
+    expect(resolveRedisUrl({
+      REDIS_HOST: '127.0.0.1',
+      REDIS_PORT: '6379',
+      REDIS_PASSWORD: 'p@ss:/?#[]',
+    })).toBe('redis://:p%40ss%3A%2F%3F%23%5B%5D@127.0.0.1:6379');
+  });
 });

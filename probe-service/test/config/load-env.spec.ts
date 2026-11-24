@@ -42,6 +42,17 @@ describe('loadEnvironmentFiles', () => {
     expect(target.ENV_NAME).toBe('prod');
   });
 
+  it('selects the environment file from NODE_ENV declared in .env', () => {
+    writeFileSync(join(rootDir, '.env'), 'NODE_ENV=prod\n');
+    writeFileSync(join(rootDir, '.env.local'), 'ENV_NAME=local\n');
+    writeFileSync(join(rootDir, '.env.prod'), 'ENV_NAME=prod\n');
+    const target: NodeJS.ProcessEnv = {};
+
+    loadEnvironmentFiles({ rootDir, target });
+
+    expect(target).toMatchObject({ NODE_ENV: 'prod', ENV_NAME: 'prod' });
+  });
+
   it('does not overwrite values supplied by the process', () => {
     writeFileSync(join(rootDir, '.env'), 'DATABASE_URL=from-file\n');
     writeFileSync(join(rootDir, '.env.local'), 'DATABASE_URL=from-local-file\n');

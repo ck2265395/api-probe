@@ -21,12 +21,14 @@ export function loadEnvironmentFiles(options: LoadEnvironmentFilesOptions = {}):
   const rootDir = options.rootDir || resolve(__dirname, '../../..');
   const target = options.target || process.env;
   const initialKeys = new Set(Object.keys(target).map((key) => key.toLowerCase()));
-  const values: Record<string, string> = {};
+  const commonPath = resolve(rootDir, '.env');
+  const values = existsSync(commonPath)
+    ? parseEnv(readFileSync(commonPath, 'utf8'))
+    : {};
+  const nodeEnv = options.nodeEnv || target.NODE_ENV || values.NODE_ENV || 'local';
+  const environmentPath = resolve(rootDir, environmentFile(nodeEnv));
 
-  for (const filename of ['.env', environmentFile(options.nodeEnv || target.NODE_ENV || 'local')]) {
-    const path = resolve(rootDir, filename);
-    if (existsSync(path)) Object.assign(values, parseEnv(readFileSync(path, 'utf8')));
-  }
+  if (existsSync(environmentPath)) Object.assign(values, parseEnv(readFileSync(environmentPath, 'utf8')));
 
   for (const [key, value] of Object.entries(values)) {
     if (!initialKeys.has(key.toLowerCase())) target[key] = value;

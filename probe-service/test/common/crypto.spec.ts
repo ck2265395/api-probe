@@ -1,3 +1,4 @@
+import { Test } from '@nestjs/testing';
 import { CryptoService } from '../../src/common/crypto.service';
 
 describe('CryptoService', () => {
@@ -20,5 +21,17 @@ describe('CryptoService', () => {
     const tampered = parts.join('.');
 
     expect(() => crypto.decrypt(tampered)).toThrow();
+  });
+
+  it('can be created by the Nest container from PROBE_MASTER_KEY', async () => {
+    const previous = process.env.PROBE_MASTER_KEY;
+    process.env.PROBE_MASTER_KEY = key;
+    try {
+      const module = await Test.createTestingModule({ providers: [CryptoService] }).compile();
+      expect(module.get(CryptoService).decrypt(module.get(CryptoService).encrypt('value'))).toBe('value');
+    } finally {
+      if (previous === undefined) delete process.env.PROBE_MASTER_KEY;
+      else process.env.PROBE_MASTER_KEY = previous;
+    }
   });
 });

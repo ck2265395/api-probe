@@ -1,12 +1,12 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable, Optional } from '@nestjs/common';
 import { createCipheriv, createDecipheriv, randomBytes } from 'crypto';
 
 @Injectable()
 export class CryptoService {
   private readonly key: Buffer;
 
-  constructor(masterKey = process.env.PROBE_MASTER_KEY || '') {
-    this.key = Buffer.from(masterKey, 'base64');
+  constructor(@Optional() @Inject('PROBE_MASTER_KEY') masterKey?: string) {
+    this.key = Buffer.from(masterKey || process.env.PROBE_MASTER_KEY || '', 'base64');
     if (this.key.length !== 32) throw new Error('PROBE_MASTER_KEY must be a base64-encoded 32-byte key');
   }
 

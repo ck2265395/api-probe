@@ -3,6 +3,7 @@ import { ScheduleModule as NestScheduleModule } from '@nestjs/schedule';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Queue } from 'bullmq';
 import Redis from 'ioredis';
+import { resolveRedisUrl } from '../config/database-config';
 import { RunModel } from '../run/run.model';
 import { RunContextModel } from '../run/run-context.model';
 import { RunModule } from '../run/run.module';
@@ -24,8 +25,8 @@ import { RunWorkerService } from './run-worker.service';
   imports: [AuthModule, NestScheduleModule.forRoot(), RunModule, NotificationModule, TypeOrmModule.forFeature([ScheduleModel, RunModel, RunContextModel, ScenarioVersionModel, EnvironmentModel])],
   controllers: [ScheduleController],
   providers: [
-    { provide: Redis, useFactory: () => new Redis(process.env.REDIS_URL || 'redis://127.0.0.1:6379', { maxRetriesPerRequest: null }) },
-    { provide: RUN_QUEUE, useFactory: () => new Queue('probe-runs', { connection: { url: process.env.REDIS_URL || 'redis://127.0.0.1:6379' } }) },
+    { provide: Redis, useFactory: () => new Redis(resolveRedisUrl(), { maxRetriesPerRequest: null }) },
+    { provide: RUN_QUEUE, useFactory: () => new Queue('probe-runs', { connection: { url: resolveRedisUrl() } }) },
     { provide: RunQueueService, useClass: BullRunQueueService },
     RunLockService, ScheduleService, SchedulerService, RunWorkerService, CryptoService,
   ],

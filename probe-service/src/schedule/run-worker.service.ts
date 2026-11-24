@@ -3,6 +3,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Job, Worker } from 'bullmq';
 import { LessThan, Repository } from 'typeorm';
 import { CryptoService } from '../common/crypto.service';
+import { resolveRedisUrl } from '../config/database-config';
 import { HttpStepExecutor } from '../executor/http-step-executor';
 import { ScenarioExecutor } from '../executor/scenario-executor';
 import { HealthStateService } from '../notification/health-state.service';
@@ -33,7 +34,7 @@ export class RunWorkerService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this.worker = new Worker('probe-runs', (job) => this.process(job), {
-      connection: { url: process.env.REDIS_URL || 'redis://127.0.0.1:6379' },
+      connection: { url: resolveRedisUrl() },
       concurrency: Number(process.env.PROBE_WORKER_CONCURRENCY || 5),
     });
     this.recoveryTimer = setInterval(() => void this.recoverStaleRuns(), 60000);

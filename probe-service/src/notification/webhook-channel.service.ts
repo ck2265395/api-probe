@@ -27,6 +27,15 @@ export class WebhookChannelService {
     return (await this.channels.find({ order: { name: 'ASC' } })).map((channel) => this.toView(channel));
   }
 
+  async update(id: string, input: CreateWebhookChannelReq) {
+    const channel = await this.channels.findOneByOrFail({ id });
+    channel.name = input.name;
+    channel.url = input.url;
+    channel.headers = input.headers || {};
+    if (input.secret) channel.encryptedSecret = this.crypto.encrypt(input.secret);
+    return this.toView(await this.channels.save(channel));
+  }
+
   private toView(channel: WebhookChannelModel) {
     return {
       id: channel.id,
@@ -39,4 +48,3 @@ export class WebhookChannelService {
     };
   }
 }
-

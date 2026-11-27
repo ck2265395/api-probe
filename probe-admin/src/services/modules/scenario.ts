@@ -8,6 +8,7 @@ export interface EditorStepResult {
 }
 
 export interface SendEditorStepReq {
+  environmentId?: string;
   environmentType: 'DEVELOPMENT' | 'TESTING' | 'PRODUCTION';
   baseUrl: string;
   context: Record<string, unknown>;
@@ -18,7 +19,7 @@ export function postEditorStep(input: SendEditorStepReq) {
   return request<EditorStepResult>('/api/v1/admin/editor/send', { method: 'POST', data: input });
 }
 
-export interface ScenarioView { id: string; name: string; platformId: string; currentVersion: number; enabled: boolean; versionId?: string; version?: { id: string; version: number; definition: Record<string, unknown> }; }
+export interface ScenarioView { id: string; name: string; platformId: string; currentVersion: number; enabled: boolean; source?: 'MANUAL' | 'GIT'; sourceKey?: string | null; sourceHash?: string | null; description?: string | null; requiredVariables?: string[]; versionId?: string; version?: { id: string; version: number; definition: Record<string, unknown> }; }
 export const getScenarios = () => request<ScenarioView[]>('/api/v1/admin/scenarios');
 export const getScenario = (id: string) => request<ScenarioView>(`/api/v1/admin/scenarios/${id}`);
 export const postScenario = (platformId: string, data: Record<string, unknown>) => request<ScenarioView>(`/api/v1/admin/scenarios/platform/${platformId}`, { method: 'POST', data });

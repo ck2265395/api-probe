@@ -2,6 +2,25 @@ import { ScenarioExecutor } from '../../src/executor/scenario-executor';
 import { CompiledScenario } from '../../src/scenario/scenario.types';
 
 describe('ScenarioExecutor', () => {
+  it('skips cleanup when its create step never extracted the resource id', async () => {
+    const executed: string[] = [];
+    const stepExecutor = { execute: async (step: { id: string }) => {
+      executed.push(step.id);
+      return { status: 'FAILED', extracted: {}, sensitiveValues: [] };
+    } };
+    const persistence = { saveStep: async () => undefined, saveRecoveryContext: async () => undefined };
+    const executor = new ScenarioExecutor(stepExecutor as never, persistence as never);
+    const input = scenario();
+    input.normalSteps[0].lifecycle = { action: 'CREATE', resourceIdVariable: 'resourceId' };
+    input.cleanupSteps[0].cleanupForStepId = 'normal-ok';
+
+    const result = await executor.execute('run-1', input, { runId: 'run-1' });
+
+    expect(executed).toEqual(['normal-ok', 'cleanup-fail']);
+    expect(result.skippedStepIds).toContain('cleanup-ok');
+    expect(result.status).toBe('CLEANUP_FAILED');
+  });
+
   it('stops normal steps after failure but runs every cleanup step', async () => {
     const executed: string[] = [];
     const persisted: string[] = [];

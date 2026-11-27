@@ -10,6 +10,7 @@
     "db:migrate": "typeorm-ts-node-commonjs migration:run -d src/database/data-source.ts",
     "db:show": "typeorm-ts-node-commonjs migration:show -d src/database/data-source.ts",
     "db:revert": "typeorm-ts-node-commonjs migration:revert -d src/database/data-source.ts",
+    "scenarios:sync": "ts-node src/scenario/template/sync-scenarios.ts",
     "test": "jest --runInBand",
     "test:e2e": "jest --config test/jest-e2e.json --runInBand",
     "typecheck": "tsc --noEmit"
@@ -31,7 +32,8 @@
     "pg": "8.23.1",
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
-    "typeorm": "0.3.31"
+    "typeorm": "0.3.31",
+    "yaml": "1.10.3"
   },
   "devDependencies": {
     "@nestjs/cli": "11.0.10",

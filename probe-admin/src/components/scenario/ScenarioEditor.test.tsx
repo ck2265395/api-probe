@@ -70,6 +70,22 @@ describe('ScenarioEditor', () => {
     expect(screen.getByLabelText('基础地址')).toHaveValue('http://localhost:5000');
   });
 
+  it('selects a platform environment and fills its base URL', async () => {
+    const loadPlatforms = vi.fn(async () => [{
+      id: 'platform-1', name: 'Moondrop', code: 'moondrop', enabled: true,
+      environments: [{
+        id: 'env-1', platformId: 'platform-1', name: '测试环境', type: 'TESTING' as const,
+        baseUrl: 'http://localhost:5000', variables: {}, configuredSecrets: [], tlsVerify: true, timeoutMs: 10000, enabled: true,
+      }],
+    }]);
+    render(<ScenarioEditor loadPlatforms={loadPlatforms} />);
+
+    fireEvent.mouseDown(screen.getByLabelText('目标环境'));
+    fireEvent.click(await screen.findByText('Moondrop / 测试环境'));
+
+    expect(screen.getByLabelText('基础地址')).toHaveValue('http://localhost:5000');
+  });
+
   it('sends the selected step and displays its result', async () => {
     const sendStep = vi.fn(async () => ({
       status: 'SUCCESS' as const,

@@ -1,0 +1,126 @@
+schemaVersion: 1
+key: moondrop-service-peq-config-e2e
+platform: moondrop-service
+name: PEQ 配置公开接口拨测
+description: 使用普通账号验证 PEQ 新建、查询、点赞、收藏和删除流程
+requiredVariables:
+  - email
+  - password
+  - peqProductUuid
+steps:
+  - id: login
+    name: 用户登录
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-peq
+    name: 新建私有 PEQ 配置
+    lifecycle:
+      create: peqConfigUuid
+    request:
+      method: POST
+      path: /api/v2/peq-configs
+      headers:
+        token: "{{token}}"
+        x-client-source: api-probe
+      body:
+        title: "__API_PROBE__{{runId}}"
+        desc: API Probe 自动创建，执行结束后删除
+        file: api-probe
+        type: PRIVATE
+        productUuid: "{{peqProductUuid}}"
+    extract:
+      peqConfigUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: get-peq
+    name: 查询 PEQ 详情
+    request:
+      method: GET
+      path: /api/v2/peq-configs/{{peqConfigUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+      - jsonPath: $.data.uuid
+        equals: "{{peqConfigUuid}}"
+
+  - id: like-peq
+    name: 点赞 PEQ
+    request:
+      method: PATCH
+      path: /api/v2/peq-configs/{{peqConfigUuid}}/addLike
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: cancel-like-peq
+    name: 取消点赞 PEQ
+    request:
+      method: PATCH
+      path: /api/v2/peq-configs/{{peqConfigUuid}}/cancelLike
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: favorite-peq
+    name: 收藏 PEQ
+    request:
+      method: PATCH
+      path: /api/v2/peq-configs/{{peqConfigUuid}}/addFavorite
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: cancel-favorite-peq
+    name: 取消收藏 PEQ
+    request:
+      method: PATCH
+      path: /api/v2/peq-configs/{{peqConfigUuid}}/cancelFavorite
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-peq
+    name: 删除拨测 PEQ
+    cleanupFor: create-peq
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v2/peq-configs/{{peqConfigUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

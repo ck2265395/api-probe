@@ -1,13 +1,13 @@
 import { PageContainer } from '@ant-design/pro-components';
-import ScenarioEditor from '@/components/scenario/ScenarioEditor';
+import GitScenarioCatalog from '@/components/scenario/GitScenarioCatalog';
 
 export default function ScenariosPage() {
   return (
     <PageContainer
-      title="配置文件 CRUD 拨测"
-      subTitle="可视化 API 场景编辑器"
+      title="API 场景拨测"
+      subTitle="查看 Git 中维护的只读拨测场景"
     >
-      <ScenarioEditor />
+      <GitScenarioCatalog />
     </PageContainer>
   );
 }

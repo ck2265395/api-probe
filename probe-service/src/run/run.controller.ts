@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Query, UseGuards } from '@nestjs/common';
 import { SessionGuard } from '../auth/session.guard';
 import { success } from '../common/response';
 import { RunStatus } from './run.model';
@@ -12,4 +12,6 @@ export class RunController {
     return success(await this.service.list(Number(page || 1), Number(pageSize || 20), status, scheduleId));
   }
   @Get(':id') async detail(@Param('id') id: string) { return success(await this.service.detail(id)); }
+  @Delete(':id') async remove(@Param('id') id: string) { await this.service.remove(id); return success(null); }
+  @Delete() async removeMany(@Body('ids') ids: string[]) { await this.service.removeMany(ids || []); return success(null); }
 }

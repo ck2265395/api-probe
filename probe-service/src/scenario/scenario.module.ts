@@ -5,11 +5,12 @@ import { ScenarioController } from './scenario.controller';
 import { ScenarioModel } from './scenario.model';
 import { ScenarioService } from './scenario.service';
 import { ScenarioVersionModel } from './scenario-version.model';
+import { ScenarioTemplateSyncService } from './template/scenario-template-sync.service';
 
 @Module({
   imports: [AuthModule, TypeOrmModule.forFeature([ScenarioModel, ScenarioVersionModel])],
   controllers: [ScenarioController],
-  providers: [ScenarioService],
-  exports: [ScenarioService],
+  providers: [ScenarioService, ScenarioTemplateSyncService],
+  exports: [ScenarioService, ScenarioTemplateSyncService],
 })
 export class ScenarioModule {}

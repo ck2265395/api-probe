@@ -49,6 +49,17 @@ export class PlatformService {
     return this.environmentView(saved);
   }
 
+  async getEnvironment(platformId: string, environmentId: string) {
+    const environment = await this.environments.findOneBy({ id: environmentId, platformId });
+    if (!environment) throw new ApiException(4004, '环境不存在');
+    return {
+      ...this.environmentView(environment),
+      secrets: Object.fromEntries(
+        Object.entries(environment.encryptedSecrets).map(([key, value]) => [key, this.crypto.decrypt(value)]),
+      ),
+    };
+  }
+
   async updateEnvironment(platformId: string, environmentId: string, input: UpdateEnvironmentReq) {
     const environment = await this.environments.findOneBy({ id: environmentId, platformId });
     if (!environment) throw new ApiException(4004, '环境不存在');
@@ -59,11 +70,10 @@ export class PlatformService {
     if (input.tlsVerify !== undefined) environment.tlsVerify = input.tlsVerify;
     if (input.timeoutMs !== undefined) environment.timeoutMs = input.timeoutMs;
     if (input.enabled !== undefined) environment.enabled = input.enabled;
-    if (input.secrets) {
-      environment.encryptedSecrets = {
-        ...environment.encryptedSecrets,
-        ...Object.fromEntries(Object.entries(input.secrets).map(([key, value]) => [key, this.crypto.encrypt(value)])),
-      };
+    if (input.secrets !== undefined) {
+      environment.encryptedSecrets = Object.fromEntries(
+        Object.entries(input.secrets).map(([key, value]) => [key, this.crypto.encrypt(value)]),
+      );
     }
     return this.environmentView(await this.environments.save(environment));
   }

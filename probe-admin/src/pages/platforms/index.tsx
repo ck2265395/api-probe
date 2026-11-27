@@ -2,12 +2,17 @@ import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { useRequest } from 'ahooks';
 import { Button, Form, Input, InputNumber, message, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { EnvironmentView, getPlatforms, PlatformView, postEnvironment, postPlatform, putEnvironment } from '../../services/modules/platform';
+import { EnvironmentView, getEnvironment, getPlatforms, PlatformView, postEnvironment, postPlatform, putEnvironment } from '../../services/modules/platform';
 
 interface EnvironmentEditor {
   platformId: string;
   environment?: EnvironmentView;
 }
+
+interface VariableEntry { key?: string; value?: string; }
+
+const toEntries = (value: Record<string, string> = {}): VariableEntry[] => Object.entries(value).map(([key, entryValue]) => ({ key, value: entryValue }));
+const toRecord = (entries: VariableEntry[] = []) => Object.fromEntries(entries.filter((entry) => entry.key).map((entry) => [entry.key!, entry.value || '']));
 
 export default function PlatformsPage() {
   const [open, setOpen] = useState(false);
@@ -16,26 +21,36 @@ export default function PlatformsPage() {
   const [environmentForm] = Form.useForm();
   const query = useRequest(getPlatforms);
   const save = async () => { await postPlatform(await form.validateFields()); void message.success('平台已创建'); setOpen(false); form.resetFields(); query.refresh(); };
-  const openEnvironment = (platformId: string, environment?: EnvironmentView) => {
+  const openEnvironment = async (platformId: string, environment?: EnvironmentView) => {
+    environmentForm.resetFields();
     setEnvironmentEditor({ platformId, environment });
-    environmentForm.setFieldsValue(environment ? {
-      name: environment.name,
-      type: environment.type,
-      baseUrl: environment.baseUrl,
-      timeoutMs: environment.timeoutMs,
-      variablesJson: JSON.stringify(environment.variables || {}, null, 2),
-      secretsJson: '',
-      tlsVerify: environment.tlsVerify,
-      enabled: environment.enabled,
-    } : { type: 'TESTING', timeoutMs: 10000, tlsVerify: true, enabled: true, variablesJson: '{}', secretsJson: '' });
+    if (!environment) {
+      environmentForm.setFieldsValue({ type: 'TESTING', timeoutMs: 10000, tlsVerify: true, enabled: true, variables: [], secrets: [] });
+      return;
+    }
+    try {
+      const detail = await getEnvironment(platformId, environment.id);
+      environmentForm.setFieldsValue({
+        name: detail.name,
+        type: detail.type,
+        baseUrl: detail.baseUrl,
+        timeoutMs: detail.timeoutMs,
+        variables: toEntries(detail.variables),
+        secrets: toEntries(detail.secrets),
+        tlsVerify: detail.tlsVerify,
+        enabled: detail.enabled,
+      });
+    } catch (error) {
+      void message.error(error instanceof Error ? error.message : '加载环境失败');
+      closeEnvironment();
+    }
   };
   const closeEnvironment = () => { setEnvironmentEditor(undefined); environmentForm.resetFields(); };
   const saveEnvironment = async () => {
     const values = await environmentForm.validateFields();
-    let variables = {}; let secrets = {};
-    try { variables = values.variablesJson ? JSON.parse(values.variablesJson) : {}; secrets = values.secretsJson ? JSON.parse(values.secretsJson) : {}; }
-    catch { void message.error('变量和密钥必须是合法 JSON'); return; }
-    const { variablesJson, secretsJson, ...rest } = values;
+    const { variables: variableEntries, secrets: secretEntries, ...rest } = values;
+    const variables = toRecord(variableEntries);
+    const secrets = toRecord(secretEntries);
     const input = { ...rest, variables, secrets, tlsVerify: values.tlsVerify ?? true };
     if (environmentEditor?.environment) await putEnvironment(environmentEditor.platformId, environmentEditor.environment.id, input);
     else await postEnvironment(environmentEditor!.platformId, input);
@@ -44,7 +59,7 @@ export default function PlatformsPage() {
   return <PageContainer title="平台与环境" extra={<Button type="primary" onClick={() => setOpen(true)}>新增平台</Button>}>
     <ProTable<PlatformView> rowKey="id" search={false} loading={query.loading} dataSource={query.data || []} pagination={false} columns={[
       { title: '平台名称', dataIndex: 'name' }, { title: '标识', dataIndex: 'code' }, { title: '环境数', render: (_, row) => row.environments?.length || 0 }, { title: '说明', dataIndex: 'description' },
-      { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => openEnvironment(row.id)}>新增环境</Button></Space> },
+      { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => { void openEnvironment(row.id); }}>新增环境</Button></Space> },
     ]} expandable={{
       rowExpandable: (row) => Boolean(row.environments?.length),
       expandedRowRender: (row) => <Table<EnvironmentView>
@@ -57,7 +72,7 @@ export default function PlatformsPage() {
           { title: '基础地址', dataIndex: 'baseUrl' },
           { title: '普通变量', render: (_, environment) => <Typography.Text code>{JSON.stringify(environment.variables || {})}</Typography.Text> },
           { title: '敏感变量', render: (_, environment) => environment.configuredSecrets?.length ? environment.configuredSecrets.map((key) => <Tag key={key}>{key}=******</Tag>) : '-' },
-          { title: '操作', render: (_, environment) => <Button size="small" onClick={() => openEnvironment(row.id, environment)}>编辑</Button> },
+          { title: '操作', render: (_, environment) => <Button size="small" onClick={() => { void openEnvironment(row.id, environment); }}>编辑</Button> },
         ]}
       />,
     }} />
@@ -67,8 +82,26 @@ export default function PlatformsPage() {
       <Form.Item name="type" label="环境类型" rules={[{ required: true }]}><Select options={[{ value: 'DEVELOPMENT', label: '本地' }, { value: 'TESTING', label: '测试' }, { value: 'PRODUCTION', label: '正式' }]} /></Form.Item>
       <Form.Item name="baseUrl" label="基础地址" rules={[{ required: true, type: 'url' }]}><Input /></Form.Item>
       <Form.Item name="timeoutMs" label="超时毫秒"><InputNumber min={1000} max={120000} style={{ width: '100%' }} /></Form.Item>
-      <Form.Item name="variablesJson" label="普通变量 JSON"><Input.TextArea rows={3} placeholder={'{"region":"cn"}'} /></Form.Item>
-      <Form.Item name="secretsJson" label="敏感变量 JSON" extra={environmentEditor?.environment ? '出于安全考虑不回显明文；留空表示保持现有值，只填写需要新增或覆盖的项。' : undefined}><Input.TextArea rows={3} placeholder={'{"username":"...","password":"..."}'} /></Form.Item>
+      <Form.Item label="普通变量">
+        <Form.List name="variables">{(fields, { add, remove }) => <Space direction="vertical" style={{ width: '100%' }}>
+          {fields.map((field) => <Space key={field.key} style={{ display: 'flex' }} align="baseline">
+            <Form.Item name={[field.name, 'key']} rules={[{ required: true, message: '请输入变量名' }]}><Input placeholder="变量名，如 email" /></Form.Item>
+            <Form.Item name={[field.name, 'value']}><Input placeholder="变量值" /></Form.Item>
+            <Button danger type="text" onClick={() => remove(field.name)}>删除</Button>
+          </Space>)}
+          <Button type="dashed" onClick={() => add()} block>添加普通变量</Button>
+        </Space>}</Form.List>
+      </Form.Item>
+      <Form.Item label="敏感变量" extra="编辑时会加载并显示当前明文；删除一行后保存将删除该变量。">
+        <Form.List name="secrets">{(fields, { add, remove }) => <Space direction="vertical" style={{ width: '100%' }}>
+          {fields.map((field) => <Space key={field.key} style={{ display: 'flex' }} align="baseline">
+            <Form.Item name={[field.name, 'key']} rules={[{ required: true, message: '请输入变量名' }]}><Input placeholder="变量名，如 password" /></Form.Item>
+            <Form.Item name={[field.name, 'value']}><Input placeholder="敏感变量值" /></Form.Item>
+            <Button danger type="text" onClick={() => remove(field.name)}>删除</Button>
+          </Space>)}
+          <Button type="dashed" onClick={() => add()} block>添加敏感变量</Button>
+        </Space>}</Form.List>
+      </Form.Item>
       <Form.Item name="tlsVerify" label="验证 TLS" valuePropName="checked"><Switch /></Form.Item>
       <Form.Item name="enabled" label="启用环境" valuePropName="checked"><Switch /></Form.Item>
     </Form></Modal>

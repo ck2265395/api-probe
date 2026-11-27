@@ -1,6 +1,7 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined, PlusOutlined, SaveOutlined, SendOutlined } from '@ant-design/icons';
 import { Button, Input, InputNumber, message, Select, Space, Tag, Typography } from 'antd';
 import { useEffect, useMemo, useState } from 'react';
+import { getPlatforms, PlatformView } from '../../services/modules/platform';
 import { EditorStepResult, postEditorStep, postScenario, putScenario, SendEditorStepReq } from '../../services/modules/scenario';
 import styles from './ScenarioEditor.module.less';
 
@@ -21,6 +22,7 @@ interface Step {
 
 interface ScenarioEditorProps {
   sendStep?: (input: SendEditorStepReq) => Promise<EditorStepResult>;
+  loadPlatforms?: () => Promise<PlatformView[]>;
 }
 
 const initialSteps: Step[] = [
@@ -40,10 +42,11 @@ interface EditorContextDraft {
   baseUrl: string;
   environmentType: SendEditorStepReq['environmentType'];
   platformId: string;
+  environmentId: string;
 }
 
 function loadDraftContext(): EditorContextDraft {
-  const fallback: EditorContextDraft = { baseUrl: 'https://api.example.com', environmentType: 'TESTING', platformId: '' };
+  const fallback: EditorContextDraft = { baseUrl: 'https://api.example.com', environmentType: 'TESTING', platformId: '', environmentId: '' };
   if (typeof window === 'undefined') return fallback;
   try {
     const context = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null')?.editorContext;
@@ -52,6 +55,7 @@ function loadDraftContext(): EditorContextDraft {
       baseUrl: typeof context.baseUrl === 'string' ? context.baseUrl : fallback.baseUrl,
       environmentType: ['DEVELOPMENT', 'TESTING', 'PRODUCTION'].includes(context.environmentType) ? context.environmentType : fallback.environmentType,
       platformId: typeof context.platformId === 'string' ? context.platformId : fallback.platformId,
+      environmentId: typeof context.environmentId === 'string' ? context.environmentId : fallback.environmentId,
     };
   } catch {
     return fallback;
@@ -87,7 +91,7 @@ function loadDraftSteps(): Step[] {
   }
 }
 
-export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEditorProps) {
+export default function ScenarioEditor({ sendStep = postEditorStep, loadPlatforms = getPlatforms }: ScenarioEditorProps) {
   const initialContext = useMemo(loadDraftContext, []);
   const [steps, setSteps] = useState(loadDraftSteps);
   const [selectedId, setSelectedId] = useState(() => loadDraftSteps()[0].id);
@@ -98,9 +102,36 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
   const [publishing, setPublishing] = useState(false);
   const [result, setResult] = useState<EditorStepResult | null>(null);
   const [platformId, setPlatformId] = useState(initialContext.platformId);
+  const [environmentId, setEnvironmentId] = useState(initialContext.environmentId);
+  const [platforms, setPlatforms] = useState<PlatformView[]>([]);
+  const [environmentsLoading, setEnvironmentsLoading] = useState(false);
   const [scenarioId, setScenarioId] = useState(() => typeof window === 'undefined' ? '' : localStorage.getItem('api-probe:scenario-id') || '');
   const [scenarioVersionId, setScenarioVersionId] = useState(() => typeof window === 'undefined' ? '' : localStorage.getItem('api-probe:scenario-version-id') || '');
   const selected = useMemo(() => steps.find((step) => step.id === selectedId) || steps[0], [selectedId, steps]);
+  const environmentOptions = useMemo(() => platforms.flatMap((platform) => (platform.environments || []).map((environment) => ({
+    value: environment.id,
+    label: `${platform.name} / ${environment.name}`,
+    platformId: platform.id,
+    environment,
+  }))), [platforms]);
+
+  const loadEnvironmentOptions = async (open: boolean) => {
+    if (!open || platforms.length || environmentsLoading) return;
+    setEnvironmentsLoading(true);
+    try { setPlatforms(await loadPlatforms()); }
+    catch (error) { void message.error(error instanceof Error ? error.message : '加载平台环境失败'); }
+    finally { setEnvironmentsLoading(false); }
+  };
+
+  const selectEnvironment = (value?: string) => {
+    if (!value) { setEnvironmentId(''); return; }
+    const option = environmentOptions.find((item) => item.value === value);
+    if (!option) return;
+    setEnvironmentId(value);
+    setPlatformId(option.platformId);
+    setEnvironmentType(option.environment.type);
+    setBaseUrl(option.environment.baseUrl);
+  };
 
   const updateSelected = (patch: Partial<Step>) => {
     setSteps((items) => items.map((step) => step.id === selected.id ? { ...step, ...patch } : step));
@@ -168,15 +199,15 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       ...buildDefinition(),
       editorSteps: steps,
-      editorContext: { baseUrl, environmentType, platformId },
+      editorContext: { baseUrl, environmentType, platformId, environmentId },
     }));
-  }, [steps, baseUrl, environmentType, platformId]);
+  }, [steps, baseUrl, environmentType, platformId, environmentId]);
 
   const saveDraft = () => {
     localStorage.setItem(DRAFT_KEY, JSON.stringify({
       ...buildDefinition(),
       editorSteps: steps,
-      editorContext: { baseUrl, environmentType, platformId },
+      editorContext: { baseUrl, environmentType, platformId, environmentId },
     }));
     void message.success('草稿已保存到当前浏览器');
   };
@@ -204,6 +235,7 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
     setResult(null);
     try {
       const response = await sendStep({
+        environmentId: environmentId || undefined,
         environmentType,
         baseUrl,
         context: {},
@@ -321,10 +353,15 @@ export default function ScenarioEditor({ sendStep = postEditorStep }: ScenarioEd
         <div className={styles.panelHeader}><Typography.Text strong>运行上下文</Typography.Text></div>
         <label>目标环境</label>
         <Select
+          aria-label="目标环境"
           style={{ width: 'calc(100% - 32px)', margin: '0 16px' }}
-          value={environmentType}
-          onChange={setEnvironmentType}
-          options={[{ value: 'DEVELOPMENT', label: '本地环境' }, { value: 'TESTING', label: '测试环境' }, { value: 'PRODUCTION', label: '正式环境' }]}
+          value={environmentId || undefined}
+          placeholder="请选择平台环境"
+          loading={environmentsLoading}
+          options={environmentOptions}
+          onOpenChange={(open) => { void loadEnvironmentOptions(open); }}
+          onChange={selectEnvironment}
+          allowClear
         />
         <label>基础地址</label>
         <Input aria-label="基础地址" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} />

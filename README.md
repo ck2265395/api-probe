@@ -20,3 +20,13 @@ npm run dev:admin
 4. 在仪表盘和运行记录中检查每一步请求结果与清理状态。
 
 正式环境的完整周期任务可以执行写操作和清理操作；编辑器的单步骤发送在正式环境只允许 GET/HEAD。
+# Git 场景模板
+
+场景模板放在 `scenarios/`，提交到 Git 后执行：
+
+```bash
+npm run db:migrate
+npm run scenarios:sync
+```
+
+PEQ 场景要求平台编码为 `moondrop-service`，环境中配置 `email`、`password`、`peqProductUuid`，基础地址填写对应平台域名。模板只调用对外 API；每次创建 PRIVATE 配置，并在 cleanup 阶段删除。

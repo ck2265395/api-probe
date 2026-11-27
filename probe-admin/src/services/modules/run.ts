@@ -4,3 +4,5 @@ export interface StepRunView { id: string; stepId: string; status: string; resul
 export interface RunView { id: string; scheduleId?: string; scenarioVersionId: string; status: string; triggerType: string; startedAt?: string; finishedAt?: string; steps?: StepRunView[]; }
 export const getRuns = (params?: Record<string, unknown>) => request<{ total: number; list: RunView[] }>('/api/v1/admin/runs', { params });
 export const getRun = (id: string) => request<RunView>(`/api/v1/admin/runs/${id}`);
+export const deleteRun = (id: string) => request<void>(`/api/v1/admin/runs/${id}`, { method: 'DELETE' });
+export const deleteRuns = (ids: string[]) => request<void>('/api/v1/admin/runs', { method: 'DELETE', data: { ids } });

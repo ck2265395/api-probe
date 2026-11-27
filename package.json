@@ -9,6 +9,7 @@
     "db:migrate": "npm run db:migrate --workspace probe-service",
     "db:show": "npm run db:show --workspace probe-service",
     "db:revert": "npm run db:revert --workspace probe-service",
+    "scenarios:sync": "npm run scenarios:sync --workspace probe-service",
     "test": "npm test --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "build": "npm run build --workspaces --if-present"

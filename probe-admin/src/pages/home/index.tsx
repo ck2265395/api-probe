@@ -16,7 +16,7 @@ export default function HomePage() {
     </ProCard>
     <ProCard title="最近运行" style={{ marginTop: 16 }}>
       {data?.recent?.length ? <Table rowKey="id" pagination={false} dataSource={data.recent} columns={[
-        { title: '运行 ID', dataIndex: 'id' }, { title: '触发方式', dataIndex: 'triggerType' }, { title: '状态', render: (_, row) => <Tag>{row.status}</Tag> }, { title: '开始时间', dataIndex: 'startedAt' },
+        { title: '拨测场景', dataIndex: 'scenarioName' }, { title: '目标环境', dataIndex: 'environmentName' }, { title: '触发方式', dataIndex: 'triggerType' }, { title: '状态', render: (_, row) => <Tag>{row.status}</Tag> }, { title: '开始时间', dataIndex: 'startedAt' },
       ]} /> : <Empty description="暂无运行记录" />}
     </ProCard>
   </PageContainer>;

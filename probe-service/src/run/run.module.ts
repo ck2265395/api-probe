@@ -10,9 +10,10 @@ import { StepRunModel } from './step-run.model';
 import { StaleRunService } from './stale-run.service';
 import { RunController } from './run.controller';
 import { RunQueryService } from './run-query.service';
+import { NotificationModel } from '../notification/notification.model';
 
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, StepRunModel, RunContextModel])],
+  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, StepRunModel, RunContextModel, NotificationModel])],
   controllers: [RunController],
   providers: [RunPersistenceService, RunQueryService, StaleRunService, CryptoService, RedactionService],
   exports: [RunPersistenceService, StaleRunService],

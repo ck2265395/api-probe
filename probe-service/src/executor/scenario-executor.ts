@@ -42,6 +42,12 @@ export class ScenarioExecutor {
     }
 
     for (const step of scenario.cleanupSteps) {
+      const createStep = scenario.normalSteps.find((candidate) => candidate.id === step.cleanupForStepId);
+      const resourceIdVariable = createStep?.lifecycle?.resourceIdVariable;
+      if (resourceIdVariable && (context[resourceIdVariable] === undefined || context[resourceIdVariable] === null || context[resourceIdVariable] === '')) {
+        skippedStepIds.push(step.id);
+        continue;
+      }
       const result = await this.executeOne(runId, step, context);
       const httpStatus = (result as StepExecutionResult & { response?: { status?: number } }).response?.status;
       cleanupFailed ||= result.status === 'FAILED' && httpStatus !== 404;

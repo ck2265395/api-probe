@@ -34,6 +34,16 @@ export class ScheduleService {
     }));
   }
 
+  async update(id: string, input: Partial<ScheduleModel>) {
+    const schedule = await this.schedules.findOneByOrFail({ id });
+    if (input.scenarioVersionId) schedule.scenarioVersionId = input.scenarioVersionId;
+    if (input.environmentId) schedule.environmentId = input.environmentId;
+    if (input.intervalMs) { schedule.intervalMs = input.intervalMs; schedule.nextRunAt = new Date(Date.now() + input.intervalMs); }
+    if (input.failureThreshold) schedule.failureThreshold = input.failureThreshold;
+    if (input.webhookChannelIds) schedule.webhookChannelIds = input.webhookChannelIds;
+    return this.schedules.save(schedule);
+  }
+
   async trigger(scheduleId: string, triggerType: 'SCHEDULED' | 'MANUAL') {
     const lease = await this.locks.acquire(scheduleId, 15 * 60 * 1000);
     if (!lease) return { status: 'SKIPPED' as const, reason: '已有任务正在执行' };

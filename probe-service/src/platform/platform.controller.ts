@@ -14,6 +14,10 @@ export class PlatformController {
   async createEnvironment(@Param('platformId') id: string, @Body() input: CreateEnvironmentReq) {
     return success(await this.service.createEnvironment(id, input));
   }
+  @Get(':platformId/environments/:environmentId')
+  async getEnvironment(@Param('platformId') platformId: string, @Param('environmentId') environmentId: string) {
+    return success(await this.service.getEnvironment(platformId, environmentId));
+  }
   @Put(':platformId/environments/:environmentId')
   async updateEnvironment(
     @Param('platformId') platformId: string,

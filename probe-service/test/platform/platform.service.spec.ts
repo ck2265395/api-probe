@@ -62,7 +62,23 @@ describe('PlatformService', () => {
     expect(JSON.stringify(result)).not.toContain('encryptedSecrets');
   });
 
-  it('updates variables and encrypts only newly submitted secret values', async () => {
+  it('returns decrypted secrets only from the environment detail', async () => {
+    const existing = {
+      id: 'env-1', platformId: 'platform-1', name: '测试环境', type: EnvironmentType.TESTING,
+      baseUrl: 'https://test.example.com', variables: { email: 'probe@example.com' },
+      encryptedSecrets: { password: 'encrypted:secret' }, tlsVerify: true, timeoutMs: 10000, enabled: true,
+    };
+    const environmentRepository = { findOneBy: async () => existing };
+    const crypto = { decrypt: (value: string) => value.replace('encrypted:', '') };
+    const service = new PlatformService({} as never, environmentRepository as never, crypto as never);
+
+    const result = await service.getEnvironment('platform-1', 'env-1');
+
+    expect(result).toMatchObject({ variables: { email: 'probe@example.com' }, secrets: { password: 'secret' } });
+    expect(JSON.stringify(result)).not.toContain('encrypted:secret');
+  });
+
+  it('replaces variables and secrets with the submitted editor state', async () => {
     const existing = {
       id: 'env-1', platformId: 'platform-1', name: '测试环境', type: EnvironmentType.TESTING,
       baseUrl: 'https://old.example.com', variables: { region: 'cn' },
@@ -79,8 +95,8 @@ describe('PlatformService', () => {
       baseUrl: 'https://new.example.com/', variables: { region: 'us' }, secrets: { password: 'new-password' },
     });
 
-    expect(existing.encryptedSecrets).toEqual({ username: 'existing-ciphertext', password: 'encrypted:new-password' });
-    expect(result).toMatchObject({ baseUrl: 'https://new.example.com', variables: { region: 'us' }, configuredSecrets: ['password', 'username'] });
+    expect(existing.encryptedSecrets).toEqual({ password: 'encrypted:new-password' });
+    expect(result).toMatchObject({ baseUrl: 'https://new.example.com', variables: { region: 'us' }, configuredSecrets: ['password'] });
     expect(JSON.stringify(result)).not.toContain('new-password');
   });
 });

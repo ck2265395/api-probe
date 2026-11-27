@@ -89,6 +89,7 @@ export function compileScenarioTemplateContent(content: string, sourceKey: strin
   const definition: ScenarioDefinition = {
     name: document.name,
     variables: Object.fromEntries(requiredVariables.map((name) => [name, ''])),
+    stepDelayMs: document.stepDelayMs ?? 50,
     steps: document.steps.map((step, index) => compileStep(step, index, sourceKey)),
   };
   const ids = new Set<string>();

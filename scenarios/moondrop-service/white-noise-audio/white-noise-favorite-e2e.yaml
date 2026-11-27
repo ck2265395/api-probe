@@ -1,0 +1,113 @@
+schemaVersion: 1
+key: moondrop-service-white-noise-favorite-e2e
+platform: moondrop-service
+name: 白噪音收藏公开接口拨测
+description: 查询音频、收藏、查询收藏和取消收藏
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 白噪音/收藏
+    summary: 登录后执行白噪音收藏接口拨测
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-audios
+    name: 查询白噪音音频
+    group: 白噪音/收藏
+    summary: 获取一个可收藏的音频 UUID
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/all
+      query:
+        pageIndex: 1
+        pageSize: 1
+    extract:
+      whiteNoiseAudioUuid:
+        jsonPath: $.data.list[0].uuid
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-favorites-before
+    name: 查询收藏列表
+    group: 白噪音/收藏
+    summary: 收藏前查询当前账号的收藏列表
+    request:
+      method: GET
+      path: /api/v2/white-noise-audio-favorites/list
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: favorite
+    name: 收藏白噪音
+    group: 白噪音/收藏
+    summary: 收藏本次选中的白噪音音频
+    request:
+      method: POST
+      path: /api/v2/white-noise-audio-favorites
+      headers:
+        token: "{{token}}"
+      body:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-favorite-by-audio
+    name: 查询指定音频收藏
+    group: 白噪音/收藏
+    summary: 确认刚收藏的音频出现在收藏列表
+    request:
+      method: GET
+      path: /api/v2/white-noise-audio-favorites/list
+      headers:
+        token: "{{token}}"
+      query:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: unfavorite
+    name: 取消收藏白噪音
+    group: 白噪音/收藏
+    summary: 清理本次拨测创建的收藏关系
+    cleanupFor: favorite
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v2/white-noise-audio-favorites
+      headers:
+        token: "{{token}}"
+      body:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

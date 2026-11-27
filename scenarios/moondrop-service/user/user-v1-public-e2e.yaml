@@ -1,0 +1,124 @@
+schemaVersion: 1
+key: moondrop-service-user-v1-public-e2e
+platform: moondrop-service
+name: 用户旧接口拨测
+description: 验证旧版 App 使用的 v1 用户登录、刷新、过期检查、个人信息和修改密码接口
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login-v1
+    name: 登录（旧接口）
+    group: 用户/旧接口
+    summary: 使用邮箱和密码调用 v1 用户登录
+    request:
+      method: POST
+      path: /api/v1/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token: 
+        jsonPath: $.data.token
+        sensitive: true
+      refreshToken:
+        jsonPath: $.data.refreshToken
+        sensitive: true
+      userUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: refresh-v1
+    name: 刷新 token（旧接口）
+    group: 用户/旧接口
+    summary: 使用旧接口登录返回的 refreshToken 刷新会话
+    request:
+      method: POST
+      path: /api/v1/users/refresh
+      body:
+        refreshToken: "{{refreshToken}}"
+    extract:
+      refreshedToken:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: is-expired-v1
+    name: 检查 token 是否过期（旧接口）
+    group: 用户/旧接口
+    summary: 验证旧版 token 状态接口
+    request:
+      method: GET
+      path: /api/v1/users/isExpired
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-v1
+    name: 查询自己（旧接口）
+    group: 用户/旧接口
+    summary: 根据登录用户 UUID 查询个人信息
+    request:
+      method: GET
+      path: /api/v1/users/mine
+      headers:
+        token: "{{token}}"
+      query:
+        uuid: "{{userUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: login-v2
+    name: 登录 V2 用户接口
+    group: 用户/新接口
+    summary: 对比旧版用户模块仍可调用 v2 登录
+    request:
+      method: POST
+      path: /api/v2/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-password-v1
+    name: 修改密码（旧接口，保持不变）
+    group: 用户/旧接口
+    summary: 使用相同的新旧密码验证旧版修改密码链路
+    request:
+      method: PATCH
+      path: /api/v1/users/updatePass/{{userUuid}}
+      headers:
+        token: "{{token}}"
+      body:
+        oldPassword: "{{password}}"
+        newPassword: "{{password}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: logout-v1
+    name: 登出（旧接口）
+    group: 用户/旧接口
+    summary: 会使当前 token 失效，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v1/users/logout
+      headers:
+        token: "{{token}}"

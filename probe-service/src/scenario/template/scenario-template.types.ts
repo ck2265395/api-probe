@@ -18,6 +18,7 @@ export interface ScenarioTemplateDocument {
   name: string;
   description?: string;
   requiredVariables?: string[];
+  stepDelayMs?: number;
   steps: ScenarioTemplateStep[];
 }
 

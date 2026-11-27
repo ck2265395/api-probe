@@ -1,0 +1,123 @@
+schemaVersion: 1
+key: moondrop-service-freq-response-e2e
+platform: moondrop-service
+name: 频响曲线公开接口拨测
+description: 查询、创建、查询我的频响、搜索、修改和删除频响曲线
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 频响曲线
+    summary: 登录后执行频响曲线接口拨测
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-freq-response
+    name: 查询全部频响曲线
+    group: 频响曲线
+    summary: 查询 TARGET 类型频响曲线
+    request:
+      method: GET
+      path: /api/v2/freq-response/all
+      query:
+        type: TARGET
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-freq-response
+    name: 新增频响曲线
+    group: 频响曲线
+    summary: 创建一条拨测用频响记录
+    lifecycle:
+      create: freqResponseUuid
+    request:
+      method: POST
+      path: /api/v2/freq-response
+      headers:
+        token: "{{token}}"
+      body:
+        title: "API Probe 频响 {{runId}}"
+        file: "freq-response-probe.txt"
+        type: TARGET
+    extract:
+      freqResponseUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-freq-response
+    name: 查询我的频响曲线
+    group: 频响曲线
+    summary: 查询当前账号创建的频响曲线
+    request:
+      method: GET
+      path: /api/v2/freq-response/mine
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: get-freq-response
+    name: 搜索频响曲线
+    group: 频响曲线
+    summary: 查询刚创建的频响曲线详情
+    request:
+      method: GET
+      path: /api/v2/freq-response/{{freqResponseUuid}}
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-freq-response
+    name: 修改频响曲线
+    group: 频响曲线
+    summary: 修改拨测创建的频响标题
+    request:
+      method: PATCH
+      path: /api/v2/freq-response/{{freqResponseUuid}}
+      headers:
+        token: "{{token}}"
+      body:
+        title: "API Probe 频响已修改 {{runId}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-freq-response
+    name: 删除频响曲线
+    group: 频响曲线
+    summary: 清理本次拨测创建的频响曲线
+    cleanupFor: create-freq-response
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v2/freq-response/{{freqResponseUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

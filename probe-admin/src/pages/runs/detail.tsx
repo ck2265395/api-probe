@@ -1,12 +1,18 @@
 import { PageContainer, ProCard } from '@ant-design/pro-components';
 import { useRequest } from 'ahooks';
 import { Alert, Button, Collapse, Descriptions, Empty, Popconfirm, Space, Tag, Timeline, Typography, message } from 'antd';
-import { deleteRun, getRun } from '../../services/modules/run';
+import { deleteRun, getRun, StepRunView } from '../../services/modules/run';
 
 export default function RunDetailPage() {
   const id = typeof window === 'undefined' ? '' : window.location.pathname.split('/').pop() || '';
   const query = useRequest(() => getRun(id), { refreshDeps: [id] }); const run = query.data;
   const remove = async () => { await deleteRun(id); void message.success('运行记录已删除'); window.location.href = '/runs'; };
+  const groupedSteps = (run?.steps || []).reduce<Record<string, StepRunView[]>>((groups, step) => {
+    const result = step.result || {};
+    const group = typeof result.stepGroup === 'string' && result.stepGroup.trim() ? result.stepGroup : '未分组';
+    (groups[group] ||= []).push(step);
+    return groups;
+  }, {});
   return <PageContainer title="运行详情" loading={query.loading}>
     {run?.status === 'CLEANUP_FAILED' && <Alert type="error" showIcon message="清理失败：可能存在测试残留数据，请立即检查" style={{ marginBottom: 16 }} />}
     {run && <Descriptions bordered column={3} extra={<Popconfirm title="确认删除这条运行记录？" onConfirm={() => void remove()}><Button danger>删除记录</Button></Popconfirm>} items={[
@@ -14,7 +20,10 @@ export default function RunDetailPage() {
       { key: 'start', label: '开始时间', children: run.startedAt || '-' }, { key: 'finish', label: '结束时间', children: run.finishedAt || '-' },
     ]} />}
     <ProCard title="步骤时间线" style={{ marginTop: 16 }}>
-      {run?.steps?.length ? <Timeline items={run.steps.map((step) => {
+      {run?.steps?.length ? <Collapse items={Object.entries(groupedSteps).map(([group, steps]) => ({
+        key: group,
+        label: <Space size={4}>{group.split('/').map((part, index) => <span key={`${group}-${index}`}><Typography.Text strong>{part}</Typography.Text>{index < group.split('/').length - 1 && <Typography.Text type="secondary"> / </Typography.Text>}</span>)}</Space>,
+        children: <Timeline items={steps.map((step) => {
         const result = step.result || {};
         const stepName = typeof result.stepName === 'string' ? result.stepName : step.stepId;
         const stepGroup = typeof result.stepGroup === 'string' ? result.stepGroup : '';
@@ -69,7 +78,8 @@ export default function RunDetailPage() {
             }]}
           />,
         };
-      })} /> : <Empty description="暂无步骤结果" />}
+      })} />,
+      }))} /> : <Empty description="暂无步骤结果" />}
     </ProCard>
   </PageContainer>;
 }

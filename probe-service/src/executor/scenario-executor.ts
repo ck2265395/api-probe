@@ -35,16 +35,17 @@ export class ScenarioExecutor {
     let normalFailed = false;
     let cleanupFailed = false;
 
-    for (const step of scenario.normalSteps) {
+    for (const [index, step] of scenario.normalSteps.entries()) {
       if (normalFailed) {
         skippedStepIds.push(step.id);
         continue;
       }
       const result = await this.executeOne(runId, step, context);
       normalFailed = result.status === 'FAILED';
+      if (!normalFailed && index < scenario.normalSteps.length - 1) await this.waitBetweenSteps(scenario.stepDelayMs);
     }
 
-    for (const step of scenario.cleanupSteps) {
+    for (const [index, step] of scenario.cleanupSteps.entries()) {
       const createStep = scenario.normalSteps.find((candidate) => candidate.id === step.cleanupForStepId);
       const resourceIdVariable = createStep?.lifecycle?.resourceIdVariable;
       if (resourceIdVariable && (context[resourceIdVariable] === undefined || context[resourceIdVariable] === null || context[resourceIdVariable] === '')) {
@@ -54,10 +55,16 @@ export class ScenarioExecutor {
       const result = await this.executeOne(runId, step, context);
       const httpStatus = (result as StepExecutionResult & { response?: { status?: number } }).response?.status;
       cleanupFailed ||= result.status === 'FAILED' && httpStatus !== 404;
+      if (index < scenario.cleanupSteps.length - 1) await this.waitBetweenSteps(scenario.stepDelayMs);
     }
 
     const status: RunStatus = cleanupFailed ? 'CLEANUP_FAILED' : normalFailed ? 'FAILED' : 'SUCCESS';
     return { status, skippedStepIds, context };
+  }
+
+  private waitBetweenSteps(delayMs = 50) {
+    const delay = Math.max(0, Math.min(delayMs, 60000));
+    return delay ? new Promise<void>((resolve) => setTimeout(resolve, delay)) : Promise.resolve();
   }
 
   private async executeOne(runId: string, step: ScenarioStepDefinition, context: Record<string, unknown>) {

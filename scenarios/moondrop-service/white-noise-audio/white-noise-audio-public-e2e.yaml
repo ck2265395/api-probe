@@ -1,0 +1,125 @@
+schemaVersion: 1
+key: moondrop-service-white-noise-audio-public-e2e
+platform: moondrop-service
+name: 白噪音音频公开接口拨测
+description: 查询白噪音、图标、标签和用户音频列表；文件上传及用户音频写操作默认关闭
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 白噪音音频
+    summary: 登录后执行白噪音接口拨测
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-audios
+    name: 查询全部白噪音音频
+    group: 白噪音音频
+    summary: 查询用户端可见的白噪音音频
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-icons
+    name: 查询图标列表
+    group: 白噪音音频
+    summary: 查询音频图标资源
+    request:
+      method: GET
+      path: /api/v1/icons/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-tags
+    name: 查询白噪音标签
+    group: 白噪音音频
+    summary: 查询所有素材标签
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/tags
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-available-tags
+    name: 查询多语言标签
+    group: 白噪音音频
+    summary: 查询启用的多语言素材标签
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/tags/list
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: user-list
+    name: 查询用户白噪音
+    group: 白噪音音频
+    summary: 查询当前账号创建的用户混音
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/user/list
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: upload-user-audio
+    name: 上传用户混音文件
+    group: 白噪音音频
+    summary: 需要 multipart 音频文件，当前默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/white-noise-audios/user/upload
+      headers:
+        token: "{{token}}"
+      body: {}
+
+  - id: create-user-audio
+    name: 创建用户混音
+    group: 白噪音音频
+    summary: 需要真实音频文件路径，当前默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/white-noise-audios/user
+      headers:
+        token: "{{token}}"
+      body:
+        title: "API Probe 白噪音 {{runId}}"
+        file: white-noise-probe.mp3

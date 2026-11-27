@@ -7,6 +7,7 @@ requiredVariables:
   - email
   - password
   - peqProductUuid
+stepDelayMs: 50
 steps:
   - id: login
     name: 用户登录
@@ -68,6 +69,113 @@ steps:
         equals: 0
       - jsonPath: $.data.uuid
         equals: "{{peqConfigUuid}}"
+
+  - id: mine-peq
+    name: 查询我的 PEQ 配置
+    group: 用户/配置文件
+    summary: 校验当前账号可以查询自己创建的配置
+    request:
+      method: GET
+      path: /api/v2/peq-configs/mine
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-peq-tags
+    name: 查询 PEQ 标签列表
+    group: 用户/配置文件标签
+    summary: 查询启用的 PEQ 标签字典
+    request:
+      method: GET
+      path: /api/v2/peq-config-tags/list
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-peq-comment
+    name: 创建 PEQ 评论
+    group: 用户/配置文件评论
+    summary: 为本次创建的配置新增评论
+    request:
+      method: POST
+      path: /api/v2/peq-config-comments
+      headers:
+        token: "{{token}}"
+      body:
+        peqConfigUuid: "{{peqConfigUuid}}"
+        peqConfigComments:
+          - comment: "API Probe 评论 {{runId}}"
+            score: 5
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-peq-comments
+    name: 查询 PEQ 评论
+    group: 用户/配置文件评论
+    summary: 查询并提取刚创建的评论 UUID
+    request:
+      method: GET
+      path: /api/v2/peq-config-comments/all
+      query:
+        peqConfigUuid: "{{peqConfigUuid}}"
+    extract:
+      commentUuid:
+        jsonPath: $.data[0].uuid
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-peq-comment
+    name: 修改 PEQ 评论
+    group: 用户/配置文件评论
+    summary: 修改当前拨测创建的评论
+    request:
+      method: PATCH
+      path: /api/v2/peq-config-comments/{{commentUuid}}
+      headers:
+        token: "{{token}}"
+      body:
+        comment: "API Probe 评论已修改 {{runId}}"
+        score: 5
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-peq-comment
+    name: 删除 PEQ 评论
+    group: 用户/配置文件评论
+    summary: 清理本次拨测创建的评论
+    cleanupFor: create-peq-comment
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v2/peq-config-comments/{{commentUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-peq-tag-types-i18n
+    name: 查询 PEQ 标签类型（多语言）
+    group: 用户/配置文件标签
+    summary: 按请求语言查询标签类型
+    request:
+      method: GET
+      path: /api/v2/peq-config-tags/typelist/i18n
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
 
   - id: like-peq
     name: 点赞 PEQ

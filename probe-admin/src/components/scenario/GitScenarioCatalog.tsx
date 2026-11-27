@@ -1,5 +1,5 @@
 import { CloudSyncOutlined, GithubOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Collapse, Descriptions, Drawer, Empty, List, Space, Spin, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Collapse, Descriptions, Drawer, Empty, List, Modal, Space, Spin, Tag, Typography, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { getScenario, getScenarios, ScenarioView } from '../../services/modules/scenario';
 
@@ -11,12 +11,19 @@ interface ScenarioStepView {
   kind: 'NORMAL' | 'CLEANUP';
   method: string;
   path: string;
+  enabled?: boolean;
+  query?: Record<string, unknown>;
+  headers?: Record<string, unknown>;
+  body?: unknown;
+  extractions?: unknown[];
+  assertions?: unknown[];
 }
 
 export default function GitScenarioCatalog() {
   const [items, setItems] = useState<ScenarioView[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<ScenarioView>();
+  const [selectedStep, setSelectedStep] = useState<ScenarioStepView>();
   const [detailLoading, setDetailLoading] = useState(false);
 
   const load = async () => {
@@ -58,6 +65,7 @@ export default function GitScenarioCatalog() {
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label="来源">{selected.sourceKey}</Descriptions.Item>
             <Descriptions.Item label="版本">v{selected.currentVersion}</Descriptions.Item>
+            <Descriptions.Item label="步骤间隔">{selected.version?.definition?.stepDelayMs ?? 50} ms</Descriptions.Item>
             <Descriptions.Item label="环境变量">{selected.requiredVariables?.map((name) => <Tag key={name}>{name}</Tag>)}</Descriptions.Item>
           </Descriptions>
           <Typography.Title level={5} style={{ marginTop: 24 }}>执行步骤</Typography.Title>
@@ -65,9 +73,9 @@ export default function GitScenarioCatalog() {
             key: group,
             label: <Typography.Text strong>{group}</Typography.Text>,
             children: <List dataSource={groupSteps} renderItem={(step, index) => (
-              <List.Item>
+              <List.Item onClick={() => setSelectedStep(step)} style={{ ...(step.enabled === false ? { opacity: 0.45 } : {}), cursor: 'pointer' }}>
                 <Space direction="vertical" size={2} style={{ width: '100%' }}>
-                  <Space wrap><Typography.Text type="secondary">{index + 1}</Typography.Text><Tag color={step.kind === 'CLEANUP' ? 'orange' : 'default'}>{step.kind === 'CLEANUP' ? '清理' : '请求'}</Tag><Tag color="blue">{step.method}</Tag><Typography.Text strong>{step.name}</Typography.Text><Typography.Text code>{step.path}</Typography.Text></Space>
+                  <Space wrap><Typography.Text type="secondary">{index + 1}</Typography.Text><Tag color={step.kind === 'CLEANUP' ? 'orange' : 'default'}>{step.kind === 'CLEANUP' ? '清理' : '请求'}</Tag><Tag color="blue">{step.method}</Tag><Typography.Text strong>{step.name}</Typography.Text><Typography.Text code>{step.path}</Typography.Text>{step.enabled === false && <Tag>已关闭</Tag>}</Space>
                   {step.summary && <Typography.Text type="secondary">{step.summary}</Typography.Text>}
                 </Space>
               </List.Item>
@@ -75,6 +83,20 @@ export default function GitScenarioCatalog() {
           }))} />
         </>}
       </Drawer>
+      <Modal width={760} open={Boolean(selectedStep)} title={selectedStep?.name} footer={null} onCancel={() => setSelectedStep(undefined)}>
+        {selectedStep && <>
+          <Descriptions bordered size="small" column={1}>
+            <Descriptions.Item label="目录">{selectedStep.group || '未分组'}</Descriptions.Item>
+            <Descriptions.Item label="请求">{selectedStep.method} {selectedStep.path}</Descriptions.Item>
+          </Descriptions>
+          {(['query', 'headers', 'body', 'extractions', 'assertions'] as const).map((field) => (
+            <div key={field} style={{ marginTop: 16 }}>
+              <Typography.Text strong>{({ query: 'Query 参数', headers: '请求头', body: '请求体', extractions: '变量提取', assertions: '断言' } as Record<string, string>)[field]}</Typography.Text>
+              <pre style={{ background: '#f5f5f5', padding: 12, marginTop: 6, maxHeight: 220, overflow: 'auto' }}>{JSON.stringify(selectedStep[field] ?? {}, null, 2)}</pre>
+            </div>
+          ))}
+        </>}
+      </Modal>
     </Card>
   );
 }

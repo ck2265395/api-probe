@@ -1,0 +1,75 @@
+schemaVersion: 1
+key: moondrop-service-user-feedback-public-e2e
+platform: moondrop-service
+name: 用户反馈公开接口拨测
+description: 查询反馈问题类型、新增反馈和查询我的反馈
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 用户/反馈
+    summary: 登录后执行反馈接口拨测
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: problem-type
+    name: 查询反馈问题类型
+    group: 用户/反馈
+    summary: 查询多语言反馈问题类型字典
+    request:
+      method: GET
+      path: /api/v2/user-feedbacks/problem-type
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-feedback
+    name: 新增反馈
+    group: 用户/反馈
+    summary: 创建一条可识别的拨测反馈记录
+    request:
+      method: POST
+      path: /api/v2/user-feedbacks
+      headers:
+        token: "{{token}}"
+      body:
+        content: "API Probe 自动反馈 {{runId}}"
+        problemType: other
+        tag: 优化
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-feedback
+    name: 查询我的反馈
+    group: 用户/反馈
+    summary: 查询当前账号提交的反馈记录
+    request:
+      method: GET
+      path: /api/v2/user-feedbacks/mine
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

@@ -1,0 +1,33 @@
+schemaVersion: 1
+key: moondrop-service-profilepics-v1-public-e2e
+platform: moondrop-service
+name: 旧接口头像拨测
+description: 验证旧版头像列表和分页接口
+stepDelayMs: 50
+steps:
+  - id: profilepics-all
+    name: 查询所有头像
+    group: 用户/旧接口/头像
+    summary: 查询公开头像列表
+    request:
+      method: GET
+      path: /api/v1/profilepicss/all
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: profilepics-page
+    name: 分页查询头像
+    group: 用户/旧接口/头像
+    summary: 验证头像分页接口
+    request:
+      method: GET
+      path: /api/v1/profilepicss
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

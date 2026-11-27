@@ -39,6 +39,7 @@ export interface ScenarioDefinition {
   name: string;
   variables: Record<string, string>;
   steps: ScenarioStepDefinition[];
+  stepDelayMs?: number;
 }
 
 export interface CompiledScenario extends ScenarioDefinition {

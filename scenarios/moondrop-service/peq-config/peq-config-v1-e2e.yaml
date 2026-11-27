@@ -1,0 +1,160 @@
+schemaVersion: 1
+key: moondrop-service-peq-config-v1-e2e
+platform: moondrop-service
+name: PEQ 配置旧接口拨测
+description: 验证旧版 App 使用的 PEQ 查询、我的配置、互动和清理接口
+requiredVariables:
+  - email
+  - password
+  - peqProductUuid
+stepDelayMs: 50
+steps:
+  - id: login-v1
+    name: 用户登录（旧接口）
+    group: 配置文件/旧接口
+    summary: 登录并提取旧接口所需用户信息
+    request:
+      method: POST
+      path: /api/v1/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+      userUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-peq-v1
+    name: 查询全部 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 查询旧版公开 PEQ 列表
+    request:
+      method: GET
+      path: /api/v1/peq-configs/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-peq-v1
+    name: 新增 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 创建一条旧接口拨测配置
+    lifecycle:
+      create: peqConfigUuid
+    request:
+      method: POST
+      path: /api/v1/peq-configs
+      body:
+        title: "API Probe 旧接口 PEQ {{runId}}"
+        desc: API Probe 自动创建
+        file: api-probe
+        type: PRIVATE
+        productUuid: "{{peqProductUuid}}"
+        userUuid: "{{userUuid}}"
+    extract:
+      peqConfigUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-peq-v1
+    name: 我的 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 查询当前用户创建的旧接口配置
+    request:
+      method: GET
+      path: /api/v1/peq-configs/mine
+      query:
+        userUuid: "{{userUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: get-peq-v1
+    name: 查询 PEQ 详情（旧接口）
+    group: 配置文件/旧接口
+    summary: 查询刚创建的旧接口配置详情
+    request:
+      method: GET
+      path: /api/v1/peq-configs/{{peqConfigUuid}}
+      query:
+        userUuid: "{{userUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: like-peq-v1
+    name: 点赞 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 验证旧接口点赞
+    request:
+      method: PATCH
+      path: /api/v1/peq-configs/{{peqConfigUuid}}/addLike
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: cancel-like-peq-v1
+    name: 取消点赞 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 清理点赞状态
+    request:
+      method: PATCH
+      path: /api/v1/peq-configs/{{peqConfigUuid}}/cancelLike
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: favorite-peq-v1
+    name: 收藏 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 验证旧接口收藏
+    request:
+      method: PATCH
+      path: /api/v1/peq-configs/{{peqConfigUuid}}/addFavorite
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: cancel-favorite-peq-v1
+    name: 取消收藏 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 清理收藏状态
+    request:
+      method: PATCH
+      path: /api/v1/peq-configs/{{peqConfigUuid}}/cancelFavorite
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-peq-v1
+    name: 删除 PEQ（旧接口）
+    group: 配置文件/旧接口
+    summary: 清理本次拨测创建的配置
+    cleanupFor: create-peq-v1
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v1/peq-configs/{{peqConfigUuid}}
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

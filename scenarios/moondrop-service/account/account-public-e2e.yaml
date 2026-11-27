@@ -1,0 +1,220 @@
+schemaVersion: 1
+key: moondrop-service-account-public-e2e
+platform: moondrop-service
+name: 账号公开接口拨测
+description: 登录、查询当前账号、使用相同密码修改密码并再次登录
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 账号
+    summary: 使用拨测账号登录并提取 token
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+      refreshToken:
+        jsonPath: $.data.refreshToken
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: global-login
+    name: 用户登录（海外）
+    group: 账号
+    summary: 使用同一邮箱验证海外登录接口
+    request:
+      method: POST
+      path: /api/v2/account/global/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      globalToken:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: refresh
+    name: 刷新 token
+    group: 账号
+    summary: 使用登录响应中的 refreshToken 刷新会话
+    request:
+      method: POST
+      path: /api/v2/account/refresh
+      body:
+        refreshToken: "{{refreshToken}}"
+    extract:
+      refreshedToken:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: is-expired
+    name: 检查 token 是否过期
+    group: 账号
+    summary: 验证当前登录 token 状态
+    request:
+      method: GET
+      path: /api/v2/account/isExpired
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine
+    name: 查询当前账号
+    group: 账号
+    summary: 验证登录后的账号信息接口
+    request:
+      method: GET
+      path: /api/v2/account/mine
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-account
+    name: 修改资料
+    group: 账号
+    summary: 提交与当前账号一致的资料，验证修改资料接口
+    request:
+      method: PATCH
+      path: /api/v2/account
+      headers:
+        token: "{{token}}"
+      body:
+        nickname: "{{email}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: forgot-password
+    name: 忘记密码
+    group: 账号
+    summary: 需要邮箱验证码，默认关闭避免触发真实验证码
+    enabled: false
+    request:
+      method: PATCH
+      path: /api/v2/account/forgotpass
+      body: {}
+
+  - id: register
+    name: 新增（注册）
+    group: 账号
+    summary: 会创建真实账号，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/account
+      body: {}
+
+  - id: register-global
+    name: 新增（海外注册）
+    group: 账号
+    summary: 会创建真实账号，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/account/global
+      body: {}
+
+  - id: add-phone
+    name: 绑定手机号
+    group: 账号
+    summary: 需要短信验证码，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/account/addPhone
+      body: {}
+
+  - id: remove-phone
+    name: 解绑手机号
+    group: 账号
+    summary: 会修改账号绑定状态，默认关闭
+    enabled: false
+    request:
+      method: DELETE
+      path: /api/v2/account/phone
+
+  - id: update-password
+    name: 修改密码（保持不变）
+    group: 账号
+    summary: 使用相同的新旧密码验证修改密码链路，不改变拨测账号密码
+    request:
+      method: PATCH
+      path: /api/v2/account/password
+      headers:
+        token: "{{token}}"
+      body:
+        oldPassword: "{{password}}"
+        newPassword: "{{password}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: login-after-password-update
+    name: 修改密码后重新登录
+    group: 账号
+    summary: 确认账号仍可使用原密码登录
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      tokenAfterPasswordUpdate:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: logout
+    name: 登出
+    group: 账号
+    summary: 结束拨测会话，默认关闭以便后续步骤复用 token
+    enabled: false
+    request:
+      method: POST
+      path: /api/v2/account/logout
+      headers:
+        token: "{{token}}"
+
+  - id: delete-account
+    name: 注销账号
+    group: 账号
+    summary: 会删除真实账号，默认关闭
+    enabled: false
+    request:
+      method: DELETE
+      path: /api/v2/account
+      headers:
+        token: "{{token}}"
+      body: {}

@@ -1,0 +1,131 @@
+schemaVersion: 1
+key: moondrop-service-ref-response-e2e
+platform: moondrop-service
+name: 原始频响库公开接口拨测
+description: 查询官方列表、我的原始频响、新增、修改和删除
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login
+    name: 用户登录
+    group: 原始频响库
+    summary: 登录后执行原始频响库接口拨测
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-legacy
+    name: 获取全部原始频响
+    group: 原始频响库
+    summary: 验证兼容的 v1 风格列表接口
+    request:
+      method: GET
+      path: /api/v2/refresponse/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-official
+    name: 获取官方原始频响
+    group: 原始频响库
+    summary: 查询官方和精选原始频响
+    request:
+      method: GET
+      path: /api/v2/refresponse/list
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-ref-response
+    name: 新增原始频响
+    group: 原始频响库
+    summary: 创建一条拨测用原始频响记录
+    lifecycle:
+      create: refResponseUuid
+    request:
+      method: POST
+      path: /api/v2/refresponse
+      headers:
+        token: "{{token}}"
+      body:
+        name: "API Probe 原始频响 {{runId}}"
+        file: freq-response-probe.txt
+        tags:
+          - api-probe
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-ref-response
+    name: 我的原始频响
+    group: 原始频响库
+    summary: 查询当前账号创建的原始频响并提取 UUID
+    request:
+      method: GET
+      path: /api/v2/refresponse/mine
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    extract:
+      refResponseUuid:
+        jsonPath: $.data.list[0].uuid
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-ref-response
+    name: 修改原始频响
+    group: 原始频响库
+    summary: 修改拨测创建的原始频响名称
+    request:
+      method: PATCH
+      path: /api/v2/refresponse/{{refResponseUuid}}
+      headers:
+        token: "{{token}}"
+      body:
+        name: "API Probe 原始频响已修改 {{runId}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-ref-response
+    name: 删除原始频响
+    group: 原始频响库
+    summary: 清理本次拨测创建的原始频响
+    cleanupFor: create-ref-response
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v2/refresponse/{{refResponseUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

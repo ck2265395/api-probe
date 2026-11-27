@@ -26,6 +26,8 @@ steps:
         equals: 0
   - id: create
     name: 新建 PEQ
+    group: 用户/配置文件
+    summary: 创建拨测数据
     lifecycle:
       create: peqConfigUuid
     request:
@@ -69,6 +71,7 @@ describe('compileScenarioTemplateContent', () => {
       { name: 'token', source: 'JSON_PATH', expression: '$.data.token', sensitive: true },
     ]);
     expect(result.definition.steps[1].lifecycle).toEqual({ action: 'CREATE', resourceIdVariable: 'peqConfigUuid' });
+    expect(result.definition.steps[1]).toMatchObject({ group: '用户/配置文件', summary: '创建拨测数据' });
     expect(result.definition.steps[2]).toMatchObject({
       kind: 'CLEANUP', cleanupForStepId: 'create', retryableCleanup: true,
     });

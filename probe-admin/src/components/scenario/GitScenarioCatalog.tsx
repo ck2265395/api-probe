@@ -1,11 +1,13 @@
 import { CloudSyncOutlined, GithubOutlined } from '@ant-design/icons';
-import { Alert, Button, Card, Descriptions, Drawer, Empty, List, Space, Spin, Tag, Typography, message } from 'antd';
+import { Alert, Button, Card, Collapse, Descriptions, Drawer, Empty, List, Space, Spin, Tag, Typography, message } from 'antd';
 import { useEffect, useState } from 'react';
 import { getScenario, getScenarios, ScenarioView } from '../../services/modules/scenario';
 
 interface ScenarioStepView {
   id: string;
   name: string;
+  group?: string;
+  summary?: string;
   kind: 'NORMAL' | 'CLEANUP';
   method: string;
   path: string;
@@ -34,6 +36,11 @@ export default function GitScenarioCatalog() {
   };
 
   const steps = (selected?.version?.definition?.steps || []) as ScenarioStepView[];
+  const groupedSteps = steps.reduce<Record<string, ScenarioStepView[]>>((groups, step) => {
+    const group = step.group?.trim() || '未分组';
+    (groups[group] ||= []).push(step);
+    return groups;
+  }, {});
   return (
     <Card title={<Space><GithubOutlined />Git 场景模板</Space>} extra={<Button icon={<CloudSyncOutlined />} onClick={() => void load()}>刷新</Button>} style={{ marginBottom: 16 }}>
       <Alert type="info" showIcon message="Git 场景为只读" description="修改 YAML 后在项目根目录执行 npm run scenarios:sync；页面只负责查看、选择环境和运行。" style={{ marginBottom: 16 }} />
@@ -54,11 +61,18 @@ export default function GitScenarioCatalog() {
             <Descriptions.Item label="环境变量">{selected.requiredVariables?.map((name) => <Tag key={name}>{name}</Tag>)}</Descriptions.Item>
           </Descriptions>
           <Typography.Title level={5} style={{ marginTop: 24 }}>执行步骤</Typography.Title>
-          <List dataSource={steps} renderItem={(step, index) => (
-            <List.Item>
-              <Space><Typography.Text type="secondary">{index + 1}</Typography.Text><Tag color={step.kind === 'CLEANUP' ? 'orange' : 'default'}>{step.kind === 'CLEANUP' ? '清理' : '请求'}</Tag><Tag color="blue">{step.method}</Tag><Typography.Text strong>{step.name}</Typography.Text><Typography.Text code>{step.path}</Typography.Text></Space>
-            </List.Item>
-          )} />
+          <Collapse items={Object.entries(groupedSteps).map(([group, groupSteps]) => ({
+            key: group,
+            label: <Typography.Text strong>{group}</Typography.Text>,
+            children: <List dataSource={groupSteps} renderItem={(step, index) => (
+              <List.Item>
+                <Space direction="vertical" size={2} style={{ width: '100%' }}>
+                  <Space wrap><Typography.Text type="secondary">{index + 1}</Typography.Text><Tag color={step.kind === 'CLEANUP' ? 'orange' : 'default'}>{step.kind === 'CLEANUP' ? '清理' : '请求'}</Tag><Tag color="blue">{step.method}</Tag><Typography.Text strong>{step.name}</Typography.Text><Typography.Text code>{step.path}</Typography.Text></Space>
+                  {step.summary && <Typography.Text type="secondary">{step.summary}</Typography.Text>}
+                </Space>
+              </List.Item>
+            )} />,
+          }))} />
         </>}
       </Drawer>
     </Card>

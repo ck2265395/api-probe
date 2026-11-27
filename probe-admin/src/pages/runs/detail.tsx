@@ -16,6 +16,9 @@ export default function RunDetailPage() {
     <ProCard title="步骤时间线" style={{ marginTop: 16 }}>
       {run?.steps?.length ? <Timeline items={run.steps.map((step) => {
         const result = step.result || {};
+        const stepName = typeof result.stepName === 'string' ? result.stepName : step.stepId;
+        const stepGroup = typeof result.stepGroup === 'string' ? result.stepGroup : '';
+        const stepSummary = typeof result.stepSummary === 'string' ? result.stepSummary : '';
         const request = (result.request || {}) as Record<string, unknown>;
         const response = (result.response || {}) as Record<string, unknown>;
         const assertions = Array.isArray(result.assertions) ? result.assertions : [];
@@ -34,11 +37,12 @@ export default function RunDetailPage() {
             items={[{
               key: 'step',
               label: <Space wrap>
-                <Typography.Text strong>{step.stepId}</Typography.Text>
+                <Typography.Text strong>{stepGroup ? `${stepGroup} / ` : ''}{stepName}</Typography.Text>
                 {method && <Tag color="blue">{method}</Tag>}
                 {url && <Typography.Text type="secondary" ellipsis style={{ maxWidth: 520 }}>{url}</Typography.Text>}
                 <Tag color={step.status === 'SUCCESS' ? 'success' : 'error'}>{step.status}</Tag>
                 {duration && <Typography.Text type="secondary">{duration}</Typography.Text>}
+                {stepSummary && <Typography.Text type="secondary">{stepSummary}</Typography.Text>}
               </Space>,
               children: <Collapse
                 size="small"

@@ -6,12 +6,14 @@ import { CryptoService } from '../common/crypto.service';
 import { CreateEnvironmentReq, CreatePlatformReq, UpdateEnvironmentReq } from './platform.dto';
 import { EnvironmentModel } from './environment.model';
 import { PlatformModel } from './platform.model';
+import { ScheduleModel } from '../schedule/schedule.model';
 
 @Injectable()
 export class PlatformService {
   constructor(
     @InjectRepository(PlatformModel) private readonly platforms: Repository<PlatformModel>,
     @InjectRepository(EnvironmentModel) private readonly environments: Repository<EnvironmentModel>,
+    @InjectRepository(ScheduleModel) private readonly schedules: Repository<ScheduleModel>,
     private readonly crypto: CryptoService,
   ) {}
 
@@ -76,6 +78,20 @@ export class PlatformService {
       );
     }
     return this.environmentView(await this.environments.save(environment));
+  }
+
+  async deleteEnvironment(platformId: string, environmentId: string): Promise<void> {
+    const environment = await this.environments.findOneBy({ id: environmentId, platformId });
+    if (!environment) throw new ApiException(4004, '环境不存在');
+    if (await this.schedules.countBy({ environmentId })) throw new ApiException(4009, '环境已被调度任务引用，请先删除或修改调度任务');
+    await this.environments.delete({ id: environmentId, platformId });
+  }
+
+  async deletePlatform(platformId: string): Promise<void> {
+    const platform = await this.platforms.findOneBy({ id: platformId });
+    if (!platform) throw new ApiException(4004, '平台不存在');
+    if (await this.environments.countBy({ platformId })) throw new ApiException(4009, '平台下仍有环境，请先删除环境');
+    await this.platforms.delete({ id: platformId });
   }
 
   private environmentView(environment: EnvironmentModel) {

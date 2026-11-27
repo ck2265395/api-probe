@@ -1,8 +1,8 @@
 import { PageContainer, ProTable } from '@ant-design/pro-components';
 import { useRequest } from 'ahooks';
-import { Button, Form, Input, InputNumber, message, Modal, Select, Space, Switch, Table, Tag, Typography } from 'antd';
+import { Button, Form, Input, InputNumber, message, Modal, Popconfirm, Select, Space, Switch, Table, Tag, Typography } from 'antd';
 import { useState } from 'react';
-import { EnvironmentView, getEnvironment, getPlatforms, PlatformView, postEnvironment, postPlatform, putEnvironment } from '../../services/modules/platform';
+import { deleteEnvironment, deletePlatform, EnvironmentView, getEnvironment, getPlatforms, PlatformView, postEnvironment, postPlatform, putEnvironment } from '../../services/modules/platform';
 
 interface EnvironmentEditor {
   platformId: string;
@@ -56,10 +56,12 @@ export default function PlatformsPage() {
     else await postEnvironment(environmentEditor!.platformId, input);
     void message.success(environmentEditor?.environment ? '环境已保存' : '环境已创建'); closeEnvironment(); query.refresh();
   };
+  const removeEnvironment = async (platformId: string, environmentId: string) => { try { await deleteEnvironment(platformId, environmentId); void message.success('环境已删除'); query.refresh(); } catch (error) { void message.error(error instanceof Error ? error.message : '环境删除失败'); } };
+  const removePlatform = async (platformId: string) => { try { await deletePlatform(platformId); void message.success('平台已删除'); query.refresh(); } catch (error) { void message.error(error instanceof Error ? error.message : '平台删除失败'); } };
   return <PageContainer title="平台与环境" extra={<Button type="primary" onClick={() => setOpen(true)}>新增平台</Button>}>
     <ProTable<PlatformView> rowKey="id" search={false} loading={query.loading} dataSource={query.data || []} pagination={false} columns={[
       { title: '平台名称', dataIndex: 'name' }, { title: '标识', dataIndex: 'code' }, { title: '环境数', render: (_, row) => row.environments?.length || 0 }, { title: '说明', dataIndex: 'description' },
-      { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => { void openEnvironment(row.id); }}>新增环境</Button></Space> },
+      { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => { void openEnvironment(row.id); }}>新增环境</Button><Popconfirm title="确认删除这个平台？" description="平台下必须没有环境。" onConfirm={() => void removePlatform(row.id)}><Button size="small" danger>删除平台</Button></Popconfirm></Space> },
     ]} expandable={{
       rowExpandable: (row) => Boolean(row.environments?.length),
       expandedRowRender: (row) => <Table<EnvironmentView>
@@ -72,7 +74,7 @@ export default function PlatformsPage() {
           { title: '基础地址', dataIndex: 'baseUrl' },
           { title: '普通变量', render: (_, environment) => <Typography.Text code>{JSON.stringify(environment.variables || {})}</Typography.Text> },
           { title: '敏感变量', render: (_, environment) => environment.configuredSecrets?.length ? environment.configuredSecrets.map((key) => <Tag key={key}>{key}=******</Tag>) : '-' },
-          { title: '操作', render: (_, environment) => <Button size="small" onClick={() => { void openEnvironment(row.id, environment); }}>编辑</Button> },
+          { title: '操作', render: (_, environment) => <Space><Button size="small" onClick={() => { void openEnvironment(row.id, environment); }}>编辑</Button><Popconfirm title="确认删除这个环境？" description="如果环境被调度任务引用，需要先处理调度任务。" onConfirm={() => void removeEnvironment(row.id, environment.id)}><Button size="small" danger>删除</Button></Popconfirm></Space> },
         ]}
       />,
     }} />

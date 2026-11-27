@@ -39,7 +39,7 @@ export class HttpStepExecutor extends StepExecutionPort {
       headers: response.headers as Record<string, string | string[] | undefined>,
       body: this.limitBody(response.data),
     };
-    const assertions = this.assertionsEngine.evaluate(normalized, step.assertions);
+    const assertions = this.assertionsEngine.evaluate(normalized, this.renderer.render(step.assertions, context));
     const extracted = this.extractor.extract(normalized, step.extractions);
     const sensitiveValues = step.extractions
       .filter((definition) => definition.sensitive)

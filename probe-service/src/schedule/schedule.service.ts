@@ -48,7 +48,7 @@ export class ScheduleService {
     const lease = await this.locks.acquire(scheduleId, 15 * 60 * 1000);
     if (!lease) return { status: 'SKIPPED' as const, reason: '已有任务正在执行' };
     const schedule = await this.schedules.findOneByOrFail({ id: scheduleId });
-    if (!schedule.enabled) {
+    if (!schedule.enabled && triggerType === 'SCHEDULED') {
       await this.locks.release(scheduleId, lease);
       return { status: 'SKIPPED' as const, reason: '调度已暂停' };
     }

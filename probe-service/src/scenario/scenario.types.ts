@@ -18,6 +18,8 @@ export interface AssertionDefinition {
 export interface ScenarioStepDefinition {
   id: string;
   name: string;
+  group?: string;
+  summary?: string;
   kind: StepKind;
   method: HttpMethod;
   path: string;
@@ -43,4 +45,3 @@ export interface CompiledScenario extends ScenarioDefinition {
   normalSteps: ScenarioStepDefinition[];
   cleanupSteps: ScenarioStepDefinition[];
 }
-

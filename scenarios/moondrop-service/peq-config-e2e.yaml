@@ -10,6 +10,8 @@ requiredVariables:
 steps:
   - id: login
     name: 用户登录
+    group: 用户
+    summary: 使用拨测账号登录平台
     request:
       method: POST
       path: /api/v2/account/login
@@ -27,6 +29,8 @@ steps:
 
   - id: create-peq
     name: 新建私有 PEQ 配置
+    group: 用户/配置文件
+    summary: 创建一条仅属于当前拨测账号的配置
     lifecycle:
       create: peqConfigUuid
     request:
@@ -51,6 +55,8 @@ steps:
 
   - id: get-peq
     name: 查询 PEQ 详情
+    group: 用户/配置文件
+    summary: 校验刚创建的配置可以正常查询
     request:
       method: GET
       path: /api/v2/peq-configs/{{peqConfigUuid}}
@@ -65,6 +71,8 @@ steps:
 
   - id: like-peq
     name: 点赞 PEQ
+    group: 用户/配置文件收藏
+    summary: 校验配置点赞接口
     request:
       method: PATCH
       path: /api/v2/peq-configs/{{peqConfigUuid}}/addLike
@@ -77,6 +85,8 @@ steps:
 
   - id: cancel-like-peq
     name: 取消点赞 PEQ
+    group: 用户/配置文件收藏
+    summary: 清理点赞状态
     request:
       method: PATCH
       path: /api/v2/peq-configs/{{peqConfigUuid}}/cancelLike
@@ -89,6 +99,8 @@ steps:
 
   - id: favorite-peq
     name: 收藏 PEQ
+    group: 用户/配置文件收藏
+    summary: 校验配置收藏接口
     request:
       method: PATCH
       path: /api/v2/peq-configs/{{peqConfigUuid}}/addFavorite
@@ -101,6 +113,8 @@ steps:
 
   - id: cancel-favorite-peq
     name: 取消收藏 PEQ
+    group: 用户/配置文件收藏
+    summary: 清理收藏状态
     request:
       method: PATCH
       path: /api/v2/peq-configs/{{peqConfigUuid}}/cancelFavorite
@@ -113,6 +127,8 @@ steps:
 
   - id: delete-peq
     name: 删除拨测 PEQ
+    group: 用户/配置文件
+    summary: 删除本次拨测创建的配置
     cleanupFor: create-peq
     retryableCleanup: true
     request:

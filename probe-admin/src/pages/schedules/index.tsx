@@ -13,6 +13,7 @@ export default function SchedulesPage() {
   const platforms = useRequest(getPlatforms);
   const scenarios = useRequest(async () => Promise.all((await getScenarios()).map((item) => getScenario(item.id))));
   const [open, setOpen] = useState(false); const [editing, setEditing] = useState<ScheduleView>(); const [form] = Form.useForm();
+  const [runningId, setRunningId] = useState<string>();
   const scenarioOptions = useMemo(() => (scenarios.data || []).filter((item) => item.enabled && item.version).map((item) => ({
     value: item.version!.id,
     label: `${item.name} / v${item.version!.version}${item.source === 'GIT' ? ' / Git' : ''}`,
@@ -25,7 +26,16 @@ export default function SchedulesPage() {
   ), [platforms.data]);
   const scenarioNames = useMemo(() => Object.fromEntries(scenarioOptions.map((item) => [item.value, item.label])), [scenarioOptions]);
   const environmentNames = useMemo(() => Object.fromEntries(environmentOptions.map((item) => [item.value, item.label])), [environmentOptions]);
-  const action = async (id: string, type: 'run' | 'pause' | 'resume') => { await postScheduleAction(id, type); query.refresh(); };
+  const action = async (id: string, type: 'run' | 'pause' | 'resume') => {
+    if (type === 'run') setRunningId(id);
+    try {
+      const result = await postScheduleAction(id, type);
+      if (type === 'run') void message.success(result?.status === 'QUEUED' ? '已加入执行队列，可在运行记录查看进度' : `未执行：${result?.reason || '未知原因'}`);
+      else void message.success(type === 'pause' ? '调度已暂停' : '调度已恢复');
+      query.refresh();
+    } catch (error) { void message.error(error instanceof Error ? error.message : '操作失败'); }
+    finally { if (type === 'run') setRunningId(undefined); }
+  };
   const save = async () => { const values = await form.validateFields(); const data = { ...values, intervalMs: values.intervalMinutes * 60000 }; if (editing) { await putSchedule(editing.id, data); void message.success('调度已更新'); } else { await postSchedule(data); void message.success('调度已创建'); } setOpen(false); setEditing(undefined); form.resetFields(); query.refresh(); };
   const edit = (row: ScheduleView) => { setEditing(row); form.setFieldsValue({ ...row, intervalMinutes: Math.round(row.intervalMs / 60000) }); setOpen(true); };
   return <PageContainer title="调度任务" extra={<Button type="primary" onClick={() => setOpen(true)}>新增调度</Button>}><ProTable<ScheduleView> rowKey="id" search={false} loading={query.loading} dataSource={query.data || []} columns={[
@@ -33,7 +43,7 @@ export default function SchedulesPage() {
     { title: '环境', dataIndex: 'environmentId', ellipsis: true, render: (_, row) => environmentNames[row.environmentId] || row.environmentId },
     { title: '周期', render: (_, row) => `${Math.round(row.intervalMs / 60000)} 分钟` }, { title: '下次运行', dataIndex: 'nextRunAt', valueType: 'dateTime' },
     { title: '状态', render: (_, row) => <Tag color={row.enabled ? 'success' : 'default'}>{row.enabled ? '运行中' : '已暂停'}</Tag> },
-    { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => edit(row)}>编辑</Button><Button size="small" onClick={() => action(row.id, 'run')}>立即运行</Button><Button size="small" onClick={() => action(row.id, row.enabled ? 'pause' : 'resume')}>{row.enabled ? '暂停' : '恢复'}</Button></Space> },
+    { title: '操作', render: (_, row) => <Space><Button size="small" onClick={() => edit(row)}>编辑</Button><Button size="small" loading={runningId === row.id} onClick={() => void action(row.id, 'run')}>立即运行</Button><Button size="small" onClick={() => void action(row.id, row.enabled ? 'pause' : 'resume')}>{row.enabled ? '暂停' : '恢复'}</Button></Space> },
   ]} />
     <Modal title={editing ? '编辑调度' : '新增调度'} open={open} onCancel={() => { setOpen(false); setEditing(undefined); form.resetFields(); }} onOk={save}><Form form={form} layout="vertical" initialValues={{ intervalMinutes: 10, failureThreshold: 3 }}>
       <Form.Item name="scenarioVersionId" label="拨测场景" rules={[{ required: true, message: '请选择拨测场景' }]}>

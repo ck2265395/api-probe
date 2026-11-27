@@ -24,6 +24,8 @@ export interface ScenarioTemplateDocument {
 export interface ScenarioTemplateStep {
   id?: string;
   name: string;
+  group?: string;
+  summary?: string;
   request: {
     method: string;
     path: string;

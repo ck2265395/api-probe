@@ -20,3 +20,5 @@ export const postPlatform = (data: { name: string; code: string; description?: s
 export const postEnvironment = (platformId: string, data: Record<string, unknown>) => request<EnvironmentView>(`/api/v1/admin/platforms/${platformId}/environments`, { method: 'POST', data });
 export const getEnvironment = (platformId: string, environmentId: string) => request<EnvironmentView>(`/api/v1/admin/platforms/${platformId}/environments/${environmentId}`);
 export const putEnvironment = (platformId: string, environmentId: string, data: Record<string, unknown>) => request<EnvironmentView>(`/api/v1/admin/platforms/${platformId}/environments/${environmentId}`, { method: 'PUT', data });
+export const deleteEnvironment = (platformId: string, environmentId: string) => request<void>(`/api/v1/admin/platforms/${platformId}/environments/${environmentId}`, { method: 'DELETE' });
+export const deletePlatform = (platformId: string) => request<void>(`/api/v1/admin/platforms/${platformId}`, { method: 'DELETE' });

@@ -59,6 +59,8 @@ function compileStep(input: ScenarioTemplateStep, index: number, sourceKey: stri
   return {
     id,
     name: input.name,
+    group: input.group?.trim() || undefined,
+    summary: input.summary?.trim() || undefined,
     kind: input.cleanupFor ? 'CLEANUP' : 'NORMAL',
     method,
     path: input.request.path,

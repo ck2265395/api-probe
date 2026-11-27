@@ -5,6 +5,9 @@ export type RunStatus = 'SUCCESS' | 'FAILED' | 'CLEANUP_FAILED';
 
 export interface StepExecutionResult {
   stepId?: string;
+  stepName?: string;
+  stepGroup?: string;
+  stepSummary?: string;
   status: 'SUCCESS' | 'FAILED';
   extracted: Record<string, unknown>;
   sensitiveValues: string[];
@@ -60,7 +63,7 @@ export class ScenarioExecutor {
   private async executeOne(runId: string, step: ScenarioStepDefinition, context: Record<string, unknown>) {
     const result = await this.steps.execute(step, context);
     Object.assign(context, result.extracted);
-    await this.persistence.saveStep(runId, { ...result, stepId: step.id });
+    await this.persistence.saveStep(runId, { ...result, stepId: step.id, stepName: step.name, stepGroup: step.group, stepSummary: step.summary });
     await this.persistence.saveRecoveryContext(runId, context);
     return result;
   }

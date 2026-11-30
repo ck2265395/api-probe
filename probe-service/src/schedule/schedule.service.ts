@@ -1,22 +1,41 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import { RunModel, RunStatus } from '../run/run.model';
 import { RunLockService } from './run-lock.service';
 import { RunQueueService } from './run-queue.service';
 import { ScheduleModel } from './schedule.model';
+import { ScenarioModel } from '../scenario/scenario.model';
+import { ScenarioVersionModel } from '../scenario/scenario-version.model';
 
 @Injectable()
 export class ScheduleService {
   constructor(
     @InjectRepository(ScheduleModel) private readonly schedules: Repository<ScheduleModel>,
     @InjectRepository(RunModel) private readonly runs: Repository<RunModel>,
+    @InjectRepository(ScenarioModel) private readonly scenarios: Repository<ScenarioModel>,
+    @InjectRepository(ScenarioVersionModel) private readonly versions: Repository<ScenarioVersionModel>,
     private readonly locks: RunLockService,
     private readonly queue: RunQueueService,
   ) {}
 
-  list() {
-    return this.schedules.find({ order: { nextRunAt: 'ASC' } });
+  async list() {
+    const schedules = await this.schedules.find({ order: { nextRunAt: 'ASC' } });
+    const versionIds = [...new Set(schedules.map((item) => item.scenarioVersionId))];
+    const versions = versionIds.length ? await this.versions.find({ where: { id: In(versionIds) } }) : [];
+    const scenarioIds = [...new Set(versions.map((item) => item.scenarioId))];
+    const scenarios = scenarioIds.length ? await this.scenarios.find({ where: { id: In(scenarioIds) } }) : [];
+    const versionMap = new Map(versions.map((item) => [item.id, item]));
+    const scenarioMap = new Map(scenarios.map((item) => [item.id, item]));
+    return schedules.map((schedule) => {
+      const version = versionMap.get(schedule.scenarioVersionId);
+      const scenario = version ? scenarioMap.get(version.scenarioId) : undefined;
+      return {
+        ...schedule,
+        scenarioName: scenario?.name,
+        scenarioVersion: version?.version,
+      };
+    });
   }
 
   create(input: Partial<ScheduleModel>) {

@@ -39,7 +39,7 @@ export default function SchedulesPage() {
   const save = async () => { const values = await form.validateFields(); const data = { ...values, intervalMs: values.intervalMinutes * 60000 }; if (editing) { await putSchedule(editing.id, data); void message.success('调度已更新'); } else { await postSchedule(data); void message.success('调度已创建'); } setOpen(false); setEditing(undefined); form.resetFields(); query.refresh(); };
   const edit = (row: ScheduleView) => { setEditing(row); form.setFieldsValue({ ...row, intervalMinutes: Math.round(row.intervalMs / 60000) }); setOpen(true); };
   return <PageContainer title="调度任务" extra={<Button type="primary" onClick={() => setOpen(true)}>新增调度</Button>}><ProTable<ScheduleView> rowKey="id" search={false} loading={query.loading} dataSource={query.data || []} columns={[
-    { title: '场景版本', dataIndex: 'scenarioVersionId', ellipsis: true, render: (_, row) => scenarioNames[row.scenarioVersionId] || row.scenarioVersionId },
+    { title: '场景版本', dataIndex: 'scenarioVersionId', ellipsis: true, render: (_, row) => row.scenarioName ? `${row.scenarioName} / v${row.scenarioVersion ?? '?'}` : scenarioNames[row.scenarioVersionId] || row.scenarioVersionId },
     { title: '环境', dataIndex: 'environmentId', ellipsis: true, render: (_, row) => environmentNames[row.environmentId] || row.environmentId },
     { title: '周期', render: (_, row) => `${Math.round(row.intervalMs / 60000)} 分钟` }, { title: '下次运行', dataIndex: 'nextRunAt', valueType: 'dateTime' },
     { title: '状态', render: (_, row) => <Tag color={row.enabled ? 'success' : 'default'}>{row.enabled ? '运行中' : '已暂停'}</Tag> },

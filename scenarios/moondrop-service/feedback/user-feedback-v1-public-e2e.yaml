@@ -1,0 +1,50 @@
+schemaVersion: 1
+key: moondrop-service-user-feedback-v1-public-e2e
+platform: moondrop-service
+name: 用户反馈旧接口拨测
+description: 验证旧版 App 的反馈问题类型、产品列表和新增反馈接口
+stepDelayMs: 50
+steps:
+  - id: problem-type-v1
+    name: 查询反馈问题类型（旧接口）
+    group: 用户反馈/旧接口
+    summary: 查询旧版反馈问题类型字典
+    request:
+      method: GET
+      path: /api/v1/user-feedbacks/problem-type
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: products-v1
+    name: 查询产品列表（旧接口）
+    group: 用户反馈/旧接口
+    summary: 获取反馈可关联的产品列表
+    request:
+      method: GET
+      path: /api/v1/products/all
+      query:
+        ProductType: ""
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-feedback-v1
+    name: 新增反馈（旧接口）
+    group: 用户反馈/旧接口
+    summary: 创建一条带运行 ID 的旧版反馈记录
+    request:
+      method: POST
+      path: /api/v1/user-feedbacks
+      body:
+        content: "API Probe 旧接口反馈 {{runId}}"
+        problemType: other
+        tag: 优化
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0

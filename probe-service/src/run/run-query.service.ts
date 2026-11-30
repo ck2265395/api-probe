@@ -4,6 +4,7 @@ import { FindOptionsWhere, Repository } from 'typeorm';
 import { RunModel, RunStatus } from './run.model';
 import { RunContextModel } from './run-context.model';
 import { NotificationModel } from '../notification/notification.model';
+import { ScheduleHealthModel } from '../notification/schedule-health.model';
 
 @Injectable()
 export class RunQueryService {
@@ -41,6 +42,7 @@ export class RunQueryService {
     await this.runs.manager.transaction(async (manager) => {
       await manager.createQueryBuilder().delete().from(NotificationModel).where('run_id IN (:...ids)', { ids: uniqueIds }).execute();
       await manager.createQueryBuilder().delete().from(RunContextModel).where('run_id IN (:...ids)', { ids: uniqueIds }).execute();
+      await manager.createQueryBuilder().update(ScheduleHealthModel).set({ lastRunId: null }).where('last_run_id IN (:...ids)', { ids: uniqueIds }).execute();
       await manager.createQueryBuilder().delete().from(RunModel).where('id IN (:...ids)', { ids: uniqueIds }).execute();
     });
   }

@@ -1,0 +1,83 @@
+schemaVersion: 1
+key: moondrop-service-white-noise-favorite-v1-e2e
+platform: moondrop-service
+name: 白噪音收藏旧接口拨测
+description: 验证旧版白噪音收藏查询、收藏和取消收藏
+stepDelayMs: 50
+steps:
+  - id: list-audios-v1
+    name: 查询白噪音音频（旧接口）
+    group: 白噪音/收藏/旧接口
+    summary: 获取一个可收藏的白噪音 UUID
+    request:
+      method: GET
+      path: /api/v1/white-noise-audios/all
+      query:
+        pageIndex: 1
+        pageSize: 1
+    extract:
+      whiteNoiseAudioUuid:
+        jsonPath: $.data.list[0].uuid
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-favorites-v1
+    name: 查询收藏列表（旧接口）
+    group: 白噪音/收藏/旧接口
+    summary: 查询旧版收藏列表
+    request:
+      method: GET
+      path: /api/v1/white-noise-audio-favorites/list
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: favorite-v1
+    name: 收藏白噪音（旧接口）
+    group: 白噪音/收藏/旧接口
+    summary: 收藏选中的白噪音
+    request:
+      method: POST
+      path: /api/v1/white-noise-audio-favorites
+      body:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-favorite-by-audio-v1
+    name: 查询指定收藏（旧接口）
+    group: 白噪音/收藏/旧接口
+    summary: 确认收藏关系已建立
+    request:
+      method: GET
+      path: /api/v1/white-noise-audio-favorites/list
+      query:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: unfavorite-v1
+    name: 取消收藏白噪音（旧接口）
+    group: 白噪音/收藏/旧接口
+    summary: 清理旧版收藏关系
+    cleanupFor: favorite-v1
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v1/white-noise-audio-favorites
+      body:
+        whiteNoiseAudioUuid: "{{whiteNoiseAudioUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

@@ -77,6 +77,9 @@ steps:
       - status: 201
       - jsonPath: $.code
         equals: 0
+    extract:
+      refResponseUuid:
+        jsonPath: $.data.uuid
 
   - id: mine-ref-response
     name: 我的原始频响
@@ -90,9 +93,6 @@ steps:
       query:
         pageIndex: 1
         pageSize: 20
-    extract:
-      refResponseUuid:
-        jsonPath: $.data.list[0].uuid
     assert:
       - status: 200
       - jsonPath: $.code

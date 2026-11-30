@@ -1,0 +1,80 @@
+schemaVersion: 1
+key: moondrop-service-huihifi-e2e
+platform: moondrop-service
+name: HuiHiFi 频响公开接口拨测
+description: 验证 HuiHiFi 品牌、评测产品、原始频响和曲线导出接口
+stepDelayMs: 50
+steps:
+  - id: list-brands
+    name: 获取 HuiHiFi 品牌列表
+    group: HuiHiFi
+    summary: 查询 HuiHiFi 全部品牌
+    request:
+      method: GET
+      path: /api/v1/huihifi/brands/all
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-evaluations
+    name: 查询 HuiHiFi 评测产品
+    group: HuiHiFi
+    summary: 使用公开接口查询评测产品列表并提取首条产品 UUID
+    request:
+      method: POST
+      path: /api/v1/huihifi/evaluations
+      body:
+        orderBy: createTime
+        direction: DESC
+        pageSize: 20
+        category: EARBUDS
+    extract:
+      evaluationUuid:
+        jsonPath: $.data.list[0].uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: get-raw-fr
+    name: 获取评测产品原始频响
+    group: HuiHiFi
+    summary: 根据评测产品 UUID 查询原始频响并提取首个数据分组
+    request:
+      method: GET
+      path: /api/v1/huihifi/evaluations/{{evaluationUuid}}/raw-fr
+    extract:
+      curveGroup:
+        jsonPath: $.data.rawFrDataList[0].group
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-freq-response
+    name: 获取 HuiHiFi 频响曲线列表
+    group: HuiHiFi
+    summary: 验证转换为 MoonDrop 频响条目的公开列表接口
+    request:
+      method: GET
+      path: /api/v1/huihifi/freq-response/all
+      query:
+        orderBy: createTime
+        direction: DESC
+        pageSize: 20
+        category: EARBUDS
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: export-curve
+    name: 导出 HuiHiFi 频响曲线
+    group: HuiHiFi
+    summary: 导出首条评测产品指定分组的 tab-separated 曲线文本
+    request:
+      method: GET
+      path: /api/v1/huihifi/freq-response/{{evaluationUuid}}/{{curveGroup}}/curve.txt
+    assert:
+      - status: 200

@@ -43,6 +43,10 @@ export default function GitScenarioCatalog() {
   };
 
   const steps = (selected?.version?.definition?.steps || []) as ScenarioStepView[];
+  const apiVersions = [...new Set(steps.flatMap((step) => {
+    const match = step.path.match(/\/api\/(v\d+)\b/i);
+    return match ? [match[1].toLowerCase()] : [];
+  }))];
   const groupedSteps = steps.reduce<Record<string, ScenarioStepView[]>>((groups, step) => {
     const group = step.group?.trim() || '未分组';
     (groups[group] ||= []).push(step);
@@ -55,7 +59,7 @@ export default function GitScenarioCatalog() {
         {items.length ? (
           <List dataSource={items} renderItem={(item) => (
             <List.Item actions={[<Button key="detail" type="link" onClick={() => void open(item)}>查看编排</Button>]}>
-              <List.Item.Meta title={<Space>{item.name}<Tag color="blue">Git</Tag><Tag>v{item.currentVersion}</Tag></Space>} description={item.description || item.sourceKey} />
+              <List.Item.Meta title={<Space>{item.name}<Tag color="blue">Git</Tag>{/旧接口/.test(item.name) && <Tag>API v1</Tag>}{/公开接口/.test(item.name) && <Tag>API v2</Tag>}</Space>} description={item.description || item.sourceKey} />
             </List.Item>
           )} />
         ) : <Empty description="暂无 Git 场景，请先执行 npm run scenarios:sync" />}
@@ -64,7 +68,7 @@ export default function GitScenarioCatalog() {
         {selected && <>
           <Descriptions column={1} bordered size="small">
             <Descriptions.Item label="来源">{selected.sourceKey}</Descriptions.Item>
-            <Descriptions.Item label="版本">v{selected.currentVersion}</Descriptions.Item>
+            <Descriptions.Item label="接口版本">{apiVersions.length ? apiVersions.join(' / ') : '未识别'}</Descriptions.Item>
             <Descriptions.Item label="步骤间隔">{selected.version?.definition?.stepDelayMs ?? 50} ms</Descriptions.Item>
             <Descriptions.Item label="环境变量">{selected.requiredVariables?.map((name) => <Tag key={name}>{name}</Tag>)}</Descriptions.Item>
           </Descriptions>

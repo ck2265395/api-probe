@@ -1,0 +1,228 @@
+schemaVersion: 1
+key: moondrop-service-smoke-e2e
+platform: moondrop-service
+name: Moondrop Service 全量冒烟拨测
+description: 先登录获取 token，再按模块验证主要 v1/v2 对外接口；创建、修改、删除流程保留在各模块专项场景中
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: smoke-login
+    name: 账号登录
+    group: 账号
+    summary: 全量冒烟测试统一登录入口
+    request:
+      method: POST
+      path: /api/v2/account/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: account-mine
+    name: 查询当前账号
+    group: 账号
+    summary: 验证登录 token 可访问账号信息
+    request:
+      method: GET
+      path: /api/v2/account/mine
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: account-token-expired
+    name: 检查 token 状态
+    group: 账号
+    summary: 验证当前登录 token 有效
+    request:
+      method: GET
+      path: /api/v2/account/isExpired
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: peq-list
+    name: 查询 PEQ 配置
+    group: PEQ 配置
+    summary: 验证 PEQ 配置公开列表接口
+    request:
+      method: GET
+      path: /api/v2/peq-configs/all
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: peq-mine
+    name: 查询我的 PEQ 配置
+    group: PEQ 配置
+    summary: 验证当前用户 PEQ 配置查询
+    request:
+      method: GET
+      path: /api/v2/peq-configs/mine
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: peq-tags
+    name: 查询 PEQ 标签
+    group: PEQ 配置
+    summary: 验证可用标签列表接口
+    request:
+      method: GET
+      path: /api/v2/peq-config-tags/list
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: feedback-types
+    name: 查询反馈问题类型
+    group: 用户反馈
+    summary: 验证反馈问题类型接口
+    request:
+      method: GET
+      path: /api/v2/user-feedbacks/problem-type
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: feedback-mine
+    name: 查询我的反馈
+    group: 用户反馈
+    summary: 验证当前用户反馈列表接口
+    request:
+      method: GET
+      path: /api/v2/user-feedbacks/mine
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: freq-response-list
+    name: 查询频响曲线
+    group: 频响曲线
+    summary: 验证频响曲线列表接口
+    request:
+      method: GET
+      path: /api/v2/freq-response/all
+      headers:
+        token: "{{token}}"
+      query:
+        type: ORIGINAL
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-list
+    name: 查询白噪音音频
+    group: 白噪音音频
+    summary: 验证白噪音公开列表接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/all
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-favorites
+    name: 查询白噪音收藏
+    group: 白噪音收藏
+    summary: 验证当前用户收藏列表接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audio-favorites/list
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: ref-response-list
+    name: 查询原始频响库
+    group: 原始频响库
+    summary: 验证原始频响公开列表接口
+    request:
+      method: GET
+      path: /api/v2/refresponse/list
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: huihifi-brands
+    name: 查询 HuiHiFi 品牌
+    group: HuiHiFi
+    summary: 验证 HuiHiFi 品牌转发接口
+    request:
+      method: GET
+      path: /api/v1/huihifi/brands/all
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: huihifi-evaluations
+    name: 查询 HuiHiFi 评测
+    group: HuiHiFi
+    summary: 验证 HuiHiFi 评测产品查询接口
+    request:
+      method: POST
+      path: /api/v1/huihifi/evaluations
+      body:
+        orderBy: createTime
+        direction: DESC
+        pageSize: 20
+        category: EARBUDS
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0

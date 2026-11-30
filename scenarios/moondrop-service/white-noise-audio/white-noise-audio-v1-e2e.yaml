@@ -1,0 +1,73 @@
+schemaVersion: 1
+key: moondrop-service-white-noise-audio-v1-e2e
+platform: moondrop-service
+name: 白噪音音频旧接口拨测
+description: 验证旧版 App 的白噪音查询、图标、标签和用户列表接口
+stepDelayMs: 50
+steps:
+  - id: list-audios-v1
+    name: 查询全部白噪音（旧接口）
+    group: 白噪音/旧接口
+    summary: 查询旧版用户端白噪音列表
+    request:
+      method: GET
+      path: /api/v1/white-noise-audios/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-icons-v1
+    name: 查询图标列表（旧接口）
+    group: 白噪音/旧接口
+    summary: 查询旧版图标资源
+    request:
+      method: GET
+      path: /api/v1/icons/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-tags-v1
+    name: 查询白噪音标签（旧接口）
+    group: 白噪音/旧接口
+    summary: 查询旧版素材标签
+    request:
+      method: GET
+      path: /api/v1/white-noise-audios/tags
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: user-list-v1
+    name: 查询用户混音（旧接口）
+    group: 白噪音/旧接口
+    summary: 查询旧版用户混音列表
+    request:
+      method: GET
+      path: /api/v1/white-noise-audios/user/list
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: upload-user-audio-v1
+    name: 上传用户混音（旧接口）
+    group: 白噪音/旧接口
+    summary: 需要 multipart 音频文件，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v1/white-noise-audios/user/upload
+      body: {}

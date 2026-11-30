@@ -1,0 +1,131 @@
+schemaVersion: 1
+key: moondrop-service-freq-response-v1-e2e
+platform: moondrop-service
+name: 频响曲线旧接口拨测
+description: 验证旧版 App 的频响列表、搜索、我的频响、新增、修改和删除接口
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: login-v1
+    name: 用户登录（旧接口）
+    group: 频响曲线/旧接口
+    summary: 登录后执行旧版频响曲线拨测
+    request:
+      method: POST
+      path: /api/v1/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+      userUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-freq-v1
+    name: 查询全部频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 查询旧版频响列表并兼容 HuiHiFi 参数
+    request:
+      method: GET
+      path: /api/v1/freq-response/all
+      query:
+        type: TARGET
+        includeHuihifi: false
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-freq-v1
+    name: 新增频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 创建一条旧版拨测频响记录
+    lifecycle:
+      create: freqResponseUuid
+    request:
+      method: POST
+      path: /api/v1/freq-response
+      headers:
+        token: "{{token}}"
+      body:
+        title: "API Probe 旧接口频响 {{runId}}"
+        file: freq-response-probe.txt
+        type: TARGET
+    extract:
+      freqResponseUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: mine-freq-v1
+    name: 我的频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 查询当前账号创建的旧版频响
+    request:
+      method: GET
+      path: /api/v1/freq-response/mine
+      headers:
+        token: "{{token}}"
+      query:
+        type: TARGET
+        title: ""
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: get-freq-v1
+    name: 搜索频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 查询刚创建的旧版频响详情
+    request:
+      method: GET
+      path: /api/v1/freq-response/{{freqResponseUuid}}
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: update-freq-v1
+    name: 修改频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 修改拨测创建的旧版频响名称
+    request:
+      method: PATCH
+      path: /api/v1/freq-response/{{freqResponseUuid}}
+      headers:
+        token: "{{token}}"
+      body:
+        title: "API Probe 旧接口频响已修改 {{runId}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: delete-freq-v1
+    name: 删除频响（旧接口）
+    group: 频响曲线/旧接口
+    summary: 清理本次拨测创建的旧版频响
+    cleanupFor: create-freq-v1
+    retryableCleanup: true
+    request:
+      method: DELETE
+      path: /api/v1/freq-response/{{freqResponseUuid}}
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0

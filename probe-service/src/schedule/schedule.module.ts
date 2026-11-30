@@ -9,6 +9,7 @@ import { RunContextModel } from '../run/run-context.model';
 import { RunModule } from '../run/run.module';
 import { NotificationModule } from '../notification/notification.module';
 import { ScenarioVersionModel } from '../scenario/scenario-version.model';
+import { ScenarioModel } from '../scenario/scenario.model';
 import { EnvironmentModel } from '../platform/environment.model';
 import { CryptoService } from '../common/crypto.service';
 import { AuthModule } from '../auth/auth.module';
@@ -22,7 +23,7 @@ import { SchedulerService } from './scheduler.service';
 import { RunWorkerService } from './run-worker.service';
 
 @Module({
-  imports: [AuthModule, NestScheduleModule.forRoot(), RunModule, NotificationModule, TypeOrmModule.forFeature([ScheduleModel, RunModel, RunContextModel, ScenarioVersionModel, EnvironmentModel])],
+  imports: [AuthModule, NestScheduleModule.forRoot(), RunModule, NotificationModule, TypeOrmModule.forFeature([ScheduleModel, RunModel, RunContextModel, ScenarioVersionModel, ScenarioModel, EnvironmentModel])],
   controllers: [ScheduleController],
   providers: [
     { provide: Redis, useFactory: () => new Redis(resolveRedisUrl(), { maxRetriesPerRequest: null }) },

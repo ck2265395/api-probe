@@ -1,0 +1,60 @@
+schemaVersion: 1
+key: moondrop-service-peq-config-tag-v1-e2e
+platform: moondrop-service
+name: PEQ 配置 TAG 旧接口拨测
+description: 查询旧版 PEQ 配置关联标签；创建标签会写入真实配置，默认关闭
+requiredVariables:
+  - email
+  - password
+  - peqConfigUuid
+stepDelayMs: 50
+steps:
+  - id: login-v1
+    name: 用户登录（旧接口）
+    group: 配置文件标签/旧接口
+    summary: 登录后执行旧版 PEQ TAG 接口拨测
+    request:
+      method: POST
+      path: /api/v1/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: list-peq-tags-v1
+    name: 查询配置关联 TAG
+    group: 配置文件标签/旧接口
+    summary: 查询指定 PEQ 配置的旧版标签关联
+    request:
+      method: GET
+      path: /api/v1/peq-config-tags/all
+      query:
+        peqConfigUuid: "{{peqConfigUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: create-peq-tag-v1
+    name: 创建配置 TAG
+    group: 配置文件标签/旧接口
+    summary: 会向真实配置新增标签，默认关闭
+    enabled: false
+    request:
+      method: POST
+      path: /api/v1/peq-config-tags
+      body:
+        peqConfigUuid: "{{peqConfigUuid}}"
+        peqConfigTags:
+          - name: "api-probe-{{runId}}"
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0

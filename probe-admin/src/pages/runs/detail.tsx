@@ -13,7 +13,7 @@ export default function RunDetailPage() {
     (groups[group] ||= []).push(step);
     return groups;
   }, {});
-  return <PageContainer title="运行详情" loading={query.loading}>
+  return <PageContainer title="运行详情" onBack={() => { window.location.href = '/runs'; }} loading={query.loading}>
     {run?.status === 'CLEANUP_FAILED' && <Alert type="error" showIcon message="清理失败：可能存在测试残留数据，请立即检查" style={{ marginBottom: 16 }} />}
     {run && <Descriptions bordered column={3} extra={<Popconfirm title="确认删除这条运行记录？" onConfirm={() => void remove()}><Button danger>删除记录</Button></Popconfirm>} items={[
       { key: 'id', label: '运行 ID', children: run.id }, { key: 'status', label: '状态', children: <Tag>{run.status}</Tag> }, { key: 'trigger', label: '触发方式', children: run.triggerType },

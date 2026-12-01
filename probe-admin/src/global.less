@@ -1,0 +1,27 @@
+@ink: #172033;
+@muted: #718096;
+@accent: #f97316;
+
+body { margin: 0; background: #f5f7fb; color: @ink; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+.probe-shell { background: #f5f7fb; }
+.probe-sider { border-right: 1px solid #e8edf4; box-shadow: 10px 0 30px rgba(33, 48, 78, .04); }
+.probe-brand { display: flex; gap: 12px; align-items: center; padding: 26px 24px 24px; }
+.probe-brand-mark { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 12px; color: #fff; background: linear-gradient(135deg, #fb923c, #ea580c); box-shadow: 0 8px 18px rgba(234, 88, 12, .25); }
+.probe-brand .ant-typography { margin: 0; letter-spacing: -.5px; }
+.probe-brand span:last-child { color: @muted; font-size: 12px; }
+.probe-menu { border-inline-end: 0 !important; padding: 8px 12px; }
+.probe-menu .ant-menu-item { border-radius: 10px; margin: 5px 0; height: 46px; line-height: 46px; }
+.probe-menu .ant-menu-item-selected { color: #c2410c; background: #fff1e8; font-weight: 600; }
+.probe-menu .ant-menu-item-selected::after { display: none; }
+.probe-sider-footer { position: absolute; bottom: 22px; left: 24px; right: 20px; color: @muted; font-size: 12px; }
+.probe-sider-footer .ant-btn { display: block; padding: 8px 0; }
+.probe-status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #dcfce7; }
+.probe-main { background: #f5f7fb; }
+.probe-content { padding: 28px 34px 44px; max-width: 1600px; width: 100%; box-sizing: border-box; }
+.ant-page-header, .ant-pro-page-container-warp { padding-inline: 0 !important; }
+.ant-page-header-heading-title, .ant-pro-page-container-warp-title { font-weight: 700 !important; letter-spacing: -.5px; }
+.ant-card, .ant-pro-card { border: 1px solid #e7ebf2; border-radius: 16px !important; box-shadow: 0 8px 28px rgba(33, 48, 78, .05); }
+.ant-table-wrapper { border-radius: 14px; overflow: hidden; }
+.ant-table-thead > tr > th { background: #fafbfc !important; color: #64748b; font-weight: 600; }
+.ant-btn-primary { background: @accent; border-color: @accent; box-shadow: 0 6px 14px rgba(249, 115, 22, .2); }
+.ant-btn-primary:hover { background: #ea580c !important; border-color: #ea580c !important; }

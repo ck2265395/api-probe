@@ -20,7 +20,7 @@ export class ScheduleService {
   ) {}
 
   async list() {
-    const schedules = await this.schedules.find({ order: { nextRunAt: 'ASC' } });
+    const schedules = await this.schedules.find({ order: { name: 'ASC', id: 'ASC' } });
     const versionIds = [...new Set(schedules.map((item) => item.scenarioVersionId))];
     const versions = versionIds.length ? await this.versions.find({ where: { id: In(versionIds) } }) : [];
     const scenarioIds = [...new Set(versions.map((item) => item.scenarioId))];
@@ -40,6 +40,7 @@ export class ScheduleService {
 
   create(input: Partial<ScheduleModel>) {
     return this.schedules.save(this.schedules.create({
+      name: input.name?.trim() || '未命名调度',
       scenarioVersionId: input.scenarioVersionId!,
       environmentId: input.environmentId!,
       cronExpression: input.cronExpression || null,
@@ -55,12 +56,20 @@ export class ScheduleService {
 
   async update(id: string, input: Partial<ScheduleModel>) {
     const schedule = await this.schedules.findOneByOrFail({ id });
+    if (input.name !== undefined) schedule.name = input.name.trim() || '未命名调度';
     if (input.scenarioVersionId) schedule.scenarioVersionId = input.scenarioVersionId;
     if (input.environmentId) schedule.environmentId = input.environmentId;
     if (input.intervalMs) { schedule.intervalMs = input.intervalMs; schedule.nextRunAt = new Date(Date.now() + input.intervalMs); }
     if (input.failureThreshold) schedule.failureThreshold = input.failureThreshold;
     if (input.webhookChannelIds) schedule.webhookChannelIds = input.webhookChannelIds;
     return this.schedules.save(schedule);
+  }
+
+  async remove(id: string): Promise<void> {
+    await this.schedules.manager.transaction(async (manager) => {
+      await manager.createQueryBuilder().update(RunModel).set({ scheduleId: null }).where('schedule_id = :id', { id }).execute();
+      await manager.createQueryBuilder().delete().from(ScheduleModel).where('id = :id', { id }).execute();
+    });
   }
 
   async trigger(scheduleId: string, triggerType: 'SCHEDULED' | 'MANUAL') {

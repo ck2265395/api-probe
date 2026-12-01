@@ -1,8 +1,8 @@
 schemaVersion: 1
 key: moondrop-service-smoke-e2e
 platform: moondrop-service
-name: Moondrop Service 全量冒烟拨测
-description: 先登录获取 token，再按模块验证主要 v1/v2 对外接口；创建、修改、删除流程保留在各模块专项场景中
+name: 只读冒烟测试（V2）
+description: 可用于测试或正式环境；先登录获取 token，再验证主要 V2 对外接口，不执行新增、修改、删除
 requiredVariables:
   - email
   - password
@@ -54,6 +54,18 @@ steps:
       - status: 200
       - jsonPath: $.code
         equals: 0
+
+  - id: profilepics-list
+    name: 查询头像列表
+    group: 头像
+    summary: 验证 V2 头像公开列表接口
+    request:
+      method: GET
+      path: /api/v2/profilepicss/all
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
 
   - id: peq-list
     name: 查询 PEQ 配置
@@ -222,7 +234,22 @@ steps:
         direction: DESC
         pageSize: 20
         category: EARBUDS
+    extract:
+      huihifiEvaluationUuid:
+        jsonPath: $.data.list[0].uuid
     assert:
       - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: huihifi-evaluation-raw-fr
+    name: 查询 HuiHiFi 评测频响详情
+    group: HuiHiFi
+    summary: 使用评测列表返回的 UUID 查询原始频响数据
+    request:
+      method: GET
+      path: /api/v1/huihifi/evaluations/{{huihifiEvaluationUuid}}/raw-fr
+    assert:
+      - status: 200
       - jsonPath: $.code
         equals: 0

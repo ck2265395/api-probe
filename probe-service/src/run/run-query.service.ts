@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { FindOptionsWhere, In, Repository } from 'typeorm';
 import { RunModel, RunStatus } from './run.model';
 import { RunContextModel } from './run-context.model';
 import { NotificationModel } from '../notification/notification.model';
 import { ScheduleHealthModel } from '../notification/schedule-health.model';
+import { ScheduleModel } from '../schedule/schedule.model';
+import { ScenarioModel } from '../scenario/scenario.model';
+import { ScenarioVersionModel } from '../scenario/scenario-version.model';
 
 @Injectable()
 export class RunQueryService {
@@ -12,6 +15,9 @@ export class RunQueryService {
     @InjectRepository(RunModel) private readonly runs: Repository<RunModel>,
     @InjectRepository(RunContextModel) private readonly contexts: Repository<RunContextModel>,
     @InjectRepository(NotificationModel) private readonly notifications: Repository<NotificationModel>,
+    @InjectRepository(ScheduleModel) private readonly schedules: Repository<ScheduleModel>,
+    @InjectRepository(ScenarioVersionModel) private readonly versions: Repository<ScenarioVersionModel>,
+    @InjectRepository(ScenarioModel) private readonly scenarios: Repository<ScenarioModel>,
   ) {}
 
   async list(page = 1, pageSize = 20, status?: RunStatus, scheduleId?: string) {
@@ -25,7 +31,21 @@ export class RunQueryService {
       skip: (page - 1) * pageSize,
       take: Math.min(pageSize, 100),
     });
-    return { total, list };
+    const scheduleIds = [...new Set(list.map((run) => run.scheduleId).filter((id): id is string => Boolean(id)))];
+    const versionIds = [...new Set(list.map((run) => run.scenarioVersionId).filter(Boolean))];
+    const schedules = scheduleIds.length ? await this.schedules.find({ where: { id: In(scheduleIds) } }) : [];
+    const versions = versionIds.length ? await this.versions.find({ where: { id: In(versionIds) } }) : [];
+    const scenarioIds = [...new Set(versions.map((version) => version.scenarioId))];
+    const scenarios = scenarioIds.length ? await this.scenarios.find({ where: { id: In(scenarioIds) } }) : [];
+    const scheduleMap = new Map(schedules.map((schedule) => [schedule.id, schedule]));
+    const versionMap = new Map(versions.map((version) => [version.id, version]));
+    const scenarioMap = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
+    const enriched = list.map((run) => {
+      const version = versionMap.get(run.scenarioVersionId);
+      const scenario = version ? scenarioMap.get(version.scenarioId) : undefined;
+      return { ...run, scheduleName: run.scheduleId ? scheduleMap.get(run.scheduleId)?.name : undefined, scenarioName: scenario?.name, scenarioVersion: version?.version };
+    });
+    return { total, list: enriched };
   }
 
   detail(id: string) {

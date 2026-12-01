@@ -57,7 +57,10 @@ export class PlatformService {
     return {
       ...this.environmentView(environment),
       secrets: Object.fromEntries(
-        Object.entries(environment.encryptedSecrets).map(([key, value]) => [key, this.crypto.decrypt(value)]),
+        Object.entries(environment.encryptedSecrets || {}).map(([key, value]) => [
+          key,
+          this.decryptSecret(value),
+        ]),
       ),
     };
   }
@@ -102,10 +105,19 @@ export class PlatformService {
       type: environment.type,
       baseUrl: environment.baseUrl,
       variables: environment.variables,
-      configuredSecrets: Object.keys(environment.encryptedSecrets).sort(),
+      configuredSecrets: Object.keys(environment.encryptedSecrets || {}).sort(),
       tlsVerify: environment.tlsVerify,
       timeoutMs: environment.timeoutMs,
       enabled: environment.enabled,
     };
+  }
+
+  private decryptSecret(value: string): string {
+    if (!value) return '';
+    try {
+      return this.crypto.decrypt(value);
+    } catch {
+      return '';
+    }
   }
 }

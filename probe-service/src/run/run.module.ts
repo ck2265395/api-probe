@@ -11,9 +11,12 @@ import { StaleRunService } from './stale-run.service';
 import { RunController } from './run.controller';
 import { RunQueryService } from './run-query.service';
 import { NotificationModel } from '../notification/notification.model';
+import { ScheduleModel } from '../schedule/schedule.model';
+import { ScenarioModel } from '../scenario/scenario.model';
+import { ScenarioVersionModel } from '../scenario/scenario-version.model';
 
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, StepRunModel, RunContextModel, NotificationModel])],
+  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, StepRunModel, RunContextModel, NotificationModel, ScheduleModel, ScenarioModel, ScenarioVersionModel])],
   controllers: [RunController],
   providers: [RunPersistenceService, RunQueryService, StaleRunService, CryptoService, RedactionService],
   exports: [RunPersistenceService, StaleRunService],

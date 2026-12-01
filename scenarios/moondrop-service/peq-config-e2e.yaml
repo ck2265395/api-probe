@@ -1,8 +1,8 @@
 schemaVersion: 1
 key: moondrop-service-peq-config-e2e
 platform: moondrop-service
-name: PEQ 配置公开接口拨测
-description: 使用普通账号验证 PEQ 新建、查询、点赞、收藏和删除流程
+name: 测试环境 CRUD 场景（PEQ配置）
+description: 仅建议在测试环境执行；使用普通账号验证 PEQ 新建、查询、评论修改、点赞、收藏和清理删除流程
 requiredVariables:
   - email
   - password

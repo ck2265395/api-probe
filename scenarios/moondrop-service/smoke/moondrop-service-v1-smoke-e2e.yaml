@@ -1,0 +1,164 @@
+schemaVersion: 1
+key: moondrop-service-v1-smoke-e2e
+platform: moondrop-service
+name: 只读冒烟测试（V1）
+description: 可用于测试或正式环境；验证旧版登录、账号、PEQ、反馈、频响、白噪音和头像接口，不执行写操作
+requiredVariables:
+  - email
+  - password
+stepDelayMs: 50
+steps:
+  - id: v1-login
+    name: 账号登录（V1）
+    group: 账号 / V1
+    summary: 旧版 App 登录并提取 token 与用户 UUID
+    request:
+      method: POST
+      path: /api/v1/users/login
+      body:
+        email: "{{email}}"
+        password: "{{password}}"
+    extract:
+      token:
+        jsonPath: $.data.token
+        sensitive: true
+      userUuid:
+        jsonPath: $.data.uuid
+    assert:
+      - status: 201
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-user-mine
+    name: 查询当前用户（V1）
+    group: 账号 / V1
+    summary: 验证旧版用户信息接口
+    request:
+      method: GET
+      path: /api/v1/users/mine
+      headers:
+        token: "{{token}}"
+      query:
+        uuid: "{{userUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-user-expired
+    name: 检查 token（V1）
+    group: 账号 / V1
+    summary: 验证旧版 token 状态接口
+    request:
+      method: GET
+      path: /api/v1/users/isExpired
+      headers:
+        token: "{{token}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-peq-list
+    name: 查询 PEQ 配置（V1）
+    group: PEQ 配置 / V1
+    summary: 验证旧版 PEQ 公开列表
+    request:
+      method: GET
+      path: /api/v1/peq-configs/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-peq-mine
+    name: 查询我的 PEQ（V1）
+    group: PEQ 配置 / V1
+    summary: 验证旧版我的配置查询
+    request:
+      method: GET
+      path: /api/v1/peq-configs/mine
+      query:
+        userUuid: "{{userUuid}}"
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-feedback-types
+    name: 查询反馈类型（V1）
+    group: 用户反馈 / V1
+    summary: 验证旧版反馈问题类型接口
+    request:
+      method: GET
+      path: /api/v1/user-feedbacks/problem-type
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-product-list
+    name: 查询产品列表（V1）
+    group: 产品 / V1
+    summary: 验证旧版反馈关联产品查询接口
+    request:
+      method: GET
+      path: /api/v1/products/all
+    assert:
+      - status: 200
+
+  - id: v1-freq-list
+    name: 查询频响曲线（V1）
+    group: 频响曲线 / V1
+    summary: 验证旧版频响列表接口
+    request:
+      method: GET
+      path: /api/v1/freq-response/all
+      query:
+        type: TARGET
+    assert:
+      - status: 200
+
+  - id: v1-white-noise-list
+    name: 查询白噪音音频（V1）
+    group: 白噪音音频 / V1
+    summary: 验证旧版白噪音公开列表
+    request:
+      method: GET
+      path: /api/v1/white-noise-audios/all
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: v1-white-noise-favorites
+    name: 查询白噪音收藏（V1）
+    group: 白噪音收藏 / V1
+    summary: 验证旧版白噪音收藏列表
+    request:
+      method: GET
+      path: /api/v1/white-noise-audio-favorites/list
+      headers:
+        token: "{{token}}"
+      query:
+        userUuid: "{{userUuid}}"
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+
+  - id: v1-profilepics
+    name: 查询头像列表（V1）
+    group: 头像 / V1
+    summary: 验证旧版头像接口
+    request:
+      method: GET
+      path: /api/v1/profilepicss/all
+    assert:
+      - status: 200

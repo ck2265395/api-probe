@@ -11,6 +11,7 @@ export default function RunsPage() {
   const removeMany = async () => { await deleteRuns(selectedRowKeys as string[]); setSelectedRowKeys([]); void message.success('运行记录已批量删除'); window.location.reload(); };
   return <PageContainer title="运行记录" extra={selectedRowKeys.length ? <Popconfirm title={`确认删除选中的 ${selectedRowKeys.length} 条记录？`} onConfirm={() => void removeMany()}><Button danger>批量删除（{selectedRowKeys.length}）</Button></Popconfirm> : undefined}>
     <ProTable<RunView> rowKey="id" rowSelection={{ selectedRowKeys, onChange: setSelectedRowKeys }} request={async (params) => { const data = await getRuns(params); return { data: data.list, total: data.total, success: true }; }} columns={[
+      { title: '执行任务', dataIndex: 'scheduleName', search: false, ellipsis: true, render: (_, row) => row.scheduleName || (row.scenarioName ? `${row.scenarioName} / v${row.scenarioVersion ?? '?'}` : '手动执行') },
       { title: '运行 ID', dataIndex: 'id', search: false, ellipsis: true },
       { title: '状态', dataIndex: 'status', valueType: 'select', valueEnum: { SUCCESS: '成功', FAILED: '失败', CLEANUP_FAILED: '清理失败', RUNNING: '执行中', PENDING: '等待中' }, render: (_, row) => <Tag color={statusColor[row.status]}>{row.status}</Tag> },
       { title: '触发方式', dataIndex: 'triggerType', search: false }, { title: '开始时间', dataIndex: 'startedAt', valueType: 'dateTime', search: false },

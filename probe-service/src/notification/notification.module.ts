@@ -10,12 +10,14 @@ import { WebhookDeliveryService } from './webhook-delivery.service';
 import { WebhookSignatureService } from './webhook-signature.service';
 import { NotificationDispatchService } from './notification-dispatch.service';
 import { ScheduleModel } from '../schedule/schedule.model';
+import { ScenarioModel } from '../scenario/scenario.model';
+import { ScenarioVersionModel } from '../scenario/scenario-version.model';
 import { WebhookChannelController } from './webhook-channel.controller';
 import { WebhookChannelModel } from './webhook-channel.model';
 import { WebhookChannelService } from './webhook-channel.service';
 
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([WebhookChannelModel, NotificationModel, ScheduleHealthModel, ScheduleModel])],
+  imports: [AuthModule, TypeOrmModule.forFeature([WebhookChannelModel, NotificationModel, ScheduleHealthModel, ScheduleModel, ScenarioModel, ScenarioVersionModel])],
   controllers: [WebhookChannelController],
   providers: [
     WebhookChannelService,

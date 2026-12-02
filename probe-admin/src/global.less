@@ -16,8 +16,8 @@ body { margin: 0; background: #f5f7fb; color: @ink; font-family: Inter, -apple-s
 .probe-sider-footer { position: absolute; bottom: 22px; left: 24px; right: 20px; color: @muted; font-size: 12px; }
 .probe-sider-footer .ant-btn { display: block; padding: 8px 0; }
 .probe-status-dot { display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px #dcfce7; }
-.probe-main { background: #f5f7fb; }
-.probe-content { padding: 28px 34px 44px; max-width: 1600px; width: 100%; box-sizing: border-box; }
+.probe-main { min-width: 0; background: #f5f7fb; }
+.probe-content { flex: 1; min-width: 0; padding: 28px 34px 44px; width: 100%; max-width: none; box-sizing: border-box; }
 .ant-page-header, .ant-pro-page-container-warp { padding-inline: 0 !important; }
 .ant-page-header-heading-title, .ant-pro-page-container-warp-title { font-weight: 700 !important; letter-spacing: -.5px; }
 .ant-card, .ant-pro-card { border: 1px solid #e7ebf2; border-radius: 16px !important; box-shadow: 0 8px 28px rgba(33, 48, 78, .05); }
@@ -25,3 +25,13 @@ body { margin: 0; background: #f5f7fb; color: @ink; font-family: Inter, -apple-s
 .ant-table-thead > tr > th { background: #fafbfc !important; color: #64748b; font-weight: 600; }
 .ant-btn-primary { background: @accent; border-color: @accent; box-shadow: 0 6px 14px rgba(249, 115, 22, .2); }
 .ant-btn-primary:hover { background: #ea580c !important; border-color: #ea580c !important; }
+.probe-login { display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 32px 20px; box-sizing: border-box; background: #f5f7fb; }
+.probe-login-form, .probe-login-form.ant-pro-form-login, .probe-login-form.ant-pro-form-login-container { width: min(400px, 100%) !important; max-width: none !important; padding: 32px; border: 1px solid #e5e7eb; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px rgba(15, 23, 42, .08); box-sizing: border-box; }
+.probe-login-form .ant-pro-form-login-container, .probe-login-form .ant-pro-form-login-main, .probe-login-form.ant-pro-form-login-container .ant-pro-form-login-main { width: 100% !important; max-width: none !important; padding: 0; }
+.probe-login-form .ant-pro-form-login-title { color: #172033; font-size: 26px; }
+.probe-login-form .ant-pro-form-login-desc { color: #718096; }
+.probe-login-form .ant-form-item { margin-bottom: 18px; }
+.probe-login-form .ant-input-affix-wrapper, .probe-login-form .ant-input { border-radius: 8px; }
+.probe-login-form .ant-btn-primary { border-radius: 8px; }
+.probe-login-form .ant-alert { margin-bottom: 20px; font-size: 13px; }
+@media (max-width: 480px) { .probe-login-form, .probe-login-form.ant-pro-form-login, .probe-login-form.ant-pro-form-login-container { padding: 28px 24px; } }

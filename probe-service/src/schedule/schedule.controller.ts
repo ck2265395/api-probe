@@ -13,6 +13,7 @@ export class ScheduleController {
   @Put(':id') async update(@Param('id') id: string, @Body() input: Partial<ScheduleModel>) { return success(await this.service.update(id, input)); }
   @Delete(':id') async remove(@Param('id') id: string) { await this.service.remove(id); return success(null); }
   @Post(':id/run') async run(@Param('id') id: string) { return success(await this.service.trigger(id, 'MANUAL')); }
+  @Post(':id/reset-health') async resetHealth(@Param('id') id: string) { return success(await this.service.resetHealth(id)); }
   @Post(':id/pause') async pause(@Param('id') id: string) { await this.service.pause(id); return success(null); }
   @Post(':id/cancel') async cancel(@Param('id') id: string) { await this.service.safeCancel(id); return success(null); }
   @Post(':id/resume') async resume(@Param('id') id: string) { await this.service.resume(id); return success(null); }

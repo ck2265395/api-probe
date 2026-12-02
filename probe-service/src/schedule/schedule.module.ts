@@ -21,9 +21,10 @@ import { ScheduleModel } from './schedule.model';
 import { ScheduleService } from './schedule.service';
 import { SchedulerService } from './scheduler.service';
 import { RunWorkerService } from './run-worker.service';
+import { ScheduleHealthModel } from '../notification/schedule-health.model';
 
 @Module({
-  imports: [AuthModule, NestScheduleModule.forRoot(), RunModule, NotificationModule, TypeOrmModule.forFeature([ScheduleModel, RunModel, RunContextModel, ScenarioVersionModel, ScenarioModel, EnvironmentModel])],
+  imports: [AuthModule, NestScheduleModule.forRoot(), RunModule, NotificationModule, TypeOrmModule.forFeature([ScheduleModel, RunModel, RunContextModel, ScenarioVersionModel, ScenarioModel, EnvironmentModel, ScheduleHealthModel])],
   controllers: [ScheduleController],
   providers: [
     { provide: Redis, useFactory: () => new Redis(resolveRedisUrl(), { maxRetriesPerRequest: null }) },

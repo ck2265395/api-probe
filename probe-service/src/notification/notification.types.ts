@@ -1,4 +1,4 @@
-export type WebhookEventType = 'FAILURE' | 'RECOVERY' | 'CLEANUP_FAILURE' | 'CLEANUP_RECOVERY';
+export type WebhookEventType = 'FAILURE' | 'RECOVERY' | 'CLEANUP_FAILURE' | 'CLEANUP_RECOVERY' | 'MANUAL_FAILURE' | 'MANUAL_CLEANUP_FAILURE';
 
 export interface WebhookEventV1 {
   version: '1';

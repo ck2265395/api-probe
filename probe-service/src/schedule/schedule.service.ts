@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { In, Repository } from 'typeorm';
 import { RunModel, RunStatus } from '../run/run.model';
+import { ScheduleHealthModel } from '../notification/schedule-health.model';
 import { RunLockService } from './run-lock.service';
 import { RunQueueService } from './run-queue.service';
 import { ScheduleModel } from './schedule.model';
@@ -13,6 +14,7 @@ export class ScheduleService {
   constructor(
     @InjectRepository(ScheduleModel) private readonly schedules: Repository<ScheduleModel>,
     @InjectRepository(RunModel) private readonly runs: Repository<RunModel>,
+    @InjectRepository(ScheduleHealthModel) private readonly health: Repository<ScheduleHealthModel>,
     @InjectRepository(ScenarioModel) private readonly scenarios: Repository<ScenarioModel>,
     @InjectRepository(ScenarioVersionModel) private readonly versions: Repository<ScenarioVersionModel>,
     private readonly locks: RunLockService,
@@ -25,17 +27,41 @@ export class ScheduleService {
     const versions = versionIds.length ? await this.versions.find({ where: { id: In(versionIds) } }) : [];
     const scenarioIds = [...new Set(versions.map((item) => item.scenarioId))];
     const scenarios = scenarioIds.length ? await this.scenarios.find({ where: { id: In(scenarioIds) } }) : [];
+    const healthRows = schedules.length ? await this.health.find({ where: { scheduleId: In(schedules.map((item) => item.id)) } }) : [];
+    const lastRunIds = healthRows.map((row) => row.lastRunId).filter((id): id is string => Boolean(id));
+    const lastRuns = lastRunIds.length ? await this.runs.find({ where: { id: In(lastRunIds) } }) : [];
     const versionMap = new Map(versions.map((item) => [item.id, item]));
     const scenarioMap = new Map(scenarios.map((item) => [item.id, item]));
+    const healthMap = new Map(healthRows.map((item) => [item.scheduleId, item]));
+    const lastRunMap = new Map(lastRuns.map((item) => [item.id, item]));
     return schedules.map((schedule) => {
       const version = versionMap.get(schedule.scenarioVersionId);
       const scenario = version ? scenarioMap.get(version.scenarioId) : undefined;
+      const health = healthMap.get(schedule.id);
+      const lastRun = health?.lastRunId ? lastRunMap.get(health.lastRunId) : undefined;
+      const lastRunStatus = lastRun?.status || null;
       return {
         ...schedule,
         scenarioName: scenario?.name,
         scenarioVersion: version?.version,
+        consecutiveFailures: health?.consecutiveFailures || 0,
+        alerted: health?.alerted || false,
+        cleanupAlerted: health?.cleanupAlerted || false,
+        lastRunStatus,
+        lastRunAt: lastRun?.finishedAt || lastRun?.startedAt || null,
+        recentlyFailed: lastRunStatus === RunStatus.FAILED || lastRunStatus === RunStatus.CLEANUP_FAILED,
       };
     });
+  }
+
+  async resetHealth(id: string) {
+    const state = await this.health.findOne({ where: { scheduleId: id } });
+    if (!state) return { reset: false };
+    state.consecutiveFailures = 0;
+    state.alerted = false;
+    state.cleanupAlerted = false;
+    await this.health.save(state);
+    return { reset: true };
   }
 
   create(input: Partial<ScheduleModel>) {

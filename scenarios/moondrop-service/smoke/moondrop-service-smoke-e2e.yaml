@@ -176,6 +176,96 @@ steps:
       - jsonPath: $.code
         equals: 0
 
+  - id: white-noise-tag-list
+    name: 查询白噪音标签
+    group: 白噪音音频
+    summary: 验证白噪音多语言标签列表接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/tags/list
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-list-by-tags
+    name: 按标签查询白噪音
+    group: 白噪音音频
+    summary: 验证白噪音标签筛选列表接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/list
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-user-list
+    name: 查询我的白噪音
+    group: 白噪音音频
+    summary: 验证当前用户混音列表接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/user/list
+      headers:
+        token: "{{token}}"
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-materials
+    name: 查询白噪音素材库
+    group: 白噪音资源
+    summary: 验证白噪音素材库分页接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/materials
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-official-mixes
+    name: 查询官方白噪音混音
+    group: 白噪音资源
+    summary: 验证官方混音分页接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/official-mixes
+      query:
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
+  - id: white-noise-search
+    name: 搜索白噪音
+    group: 白噪音资源
+    summary: 验证白噪音综合搜索接口
+    request:
+      method: GET
+      path: /api/v2/white-noise-audios/search
+      query:
+        keyword: music
+        pageIndex: 1
+        pageSize: 20
+    assert:
+      - status: 200
+      - jsonPath: $.code
+        equals: 0
+
   - id: white-noise-favorites
     name: 查询白噪音收藏
     group: 白噪音收藏

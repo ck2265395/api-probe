@@ -8,9 +8,10 @@ import { DashboardService } from './dashboard.service';
 import { ScenarioVersionModel } from '../scenario/scenario-version.model';
 import { ScenarioModel } from '../scenario/scenario.model';
 import { EnvironmentModel } from '../platform/environment.model';
+import { ScheduleHealthModel } from '../notification/schedule-health.model';
 
 @Module({
-  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, ScheduleModel, ScenarioVersionModel, ScenarioModel, EnvironmentModel])],
+  imports: [AuthModule, TypeOrmModule.forFeature([RunModel, ScheduleModel, ScenarioVersionModel, ScenarioModel, EnvironmentModel, ScheduleHealthModel])],
   controllers: [DashboardController],
   providers: [DashboardService],
 })

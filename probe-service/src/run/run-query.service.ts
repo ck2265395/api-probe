@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, In, Repository } from 'typeorm';
+import { FindOptionsWhere, In, LessThan, Not, Repository } from 'typeorm';
 import { RunModel, RunStatus } from './run.model';
 import { RunContextModel } from './run-context.model';
 import { NotificationModel } from '../notification/notification.model';
@@ -50,6 +50,31 @@ export class RunQueryService {
 
   detail(id: string) {
     return this.runs.findOneOrFail({ where: { id }, relations: { steps: true }, order: { steps: { createdAt: 'ASC' } } });
+  }
+
+  async cleanup(before: Date): Promise<number> {
+    const batchSize = 500;
+    const activeStatuses = [RunStatus.PENDING, RunStatus.RUNNING];
+    let deleted = 0;
+
+    while (true) {
+      const rows = await this.runs.find({
+        select: { id: true },
+        where: {
+          startedAt: LessThan(before),
+          status: Not(In(activeStatuses)),
+        },
+        order: { startedAt: 'ASC' },
+        take: batchSize,
+      });
+      if (!rows.length) break;
+
+      await this.removeMany(rows.map((run) => run.id));
+      deleted += rows.length;
+      if (rows.length < batchSize) break;
+    }
+
+    return deleted;
   }
 
   async remove(id: string): Promise<void> {

@@ -10,6 +10,8 @@ import { ScheduleModel } from '../schedule/schedule.model';
 @Injectable()
 export class NotificationDispatchService implements OnModuleInit, OnModuleDestroy {
   private timer?: NodeJS.Timeout;
+  /** 正在执行的分发任务：定时器与事件回调会并发触发，用它避免同一批事件被处理两次 */
+  private running?: Promise<void>;
   constructor(
     @InjectRepository(NotificationModel) private readonly notifications: Repository<NotificationModel>,
     @InjectRepository(WebhookChannelModel) private readonly channels: Repository<WebhookChannelModel>,
@@ -24,7 +26,13 @@ export class NotificationDispatchService implements OnModuleInit, OnModuleDestro
   }
   onModuleDestroy() { if (this.timer) clearInterval(this.timer); }
 
-  async dispatch() {
+  async dispatch(): Promise<void> {
+    if (this.running) return this.running;
+    this.running = this.run().finally(() => { this.running = undefined; });
+    return this.running;
+  }
+
+  private async run(): Promise<void> {
     const [events, channels] = await Promise.all([
       this.notifications.find({ where: { channelId: IsNull(), status: 'PENDING' }, order: { createdAt: 'ASC' }, take: 50 }),
       this.channels.findBy({ enabled: true }),

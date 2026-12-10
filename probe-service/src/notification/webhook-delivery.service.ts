@@ -5,7 +5,7 @@ import { Repository } from 'typeorm';
 import { NotificationModel } from './notification.model';
 import { WebhookSignatureService } from './webhook-signature.service';
 
-interface HttpClient { post(url: string, body: string, config: { headers: Record<string, string>; validateStatus: () => boolean }): Promise<{ status: number; data: unknown }>; }
+interface HttpClient { post(url: string, body: string, config: { headers: Record<string, string>; validateStatus: () => boolean; timeout: number }): Promise<{ status: number; data: unknown }>; }
 interface DeliveryInput {
   notificationId: string;
   channel: { id: string; url: string; headers: Record<string, string>; secret?: string };
@@ -32,19 +32,34 @@ export class WebhookDeliveryService {
   ) {}
 
   async deliver(input: DeliveryInput) {
-    const existing = await this.deliveries.findOne({ where: { notificationId: input.notificationId, channelId: input.channel.id } });
-    if (existing?.status === 'SUCCESS') return existing;
+    const scope = { notificationId: input.notificationId, channelId: input.channel.id };
+    let delivery = await this.deliveries.findOne({ where: scope });
+    if (delivery?.status === 'SUCCESS') return delivery;
+    // 投递记录按 (notificationId, channelId) 唯一：并发分发时唯一约束会拦下重复插入，此处在冲突后复用已有记录
+    if (!delivery) {
+      try {
+        delivery = await this.deliveries.save(this.deliveries.create({
+          notificationId: input.notificationId,
+          channelId: input.channel.id,
+          payload: input.payload,
+          status: 'PENDING',
+          attempts: 0,
+        }));
+      } catch (error) {
+        if ((error as { code?: string }).code !== '23505') throw error;
+        delivery = await this.deliveries.findOneOrFail({ where: scope });
+      }
+    }
     const isFeishu = FEISHU_BOT_PATTERN.test(input.channel.url);
     const body = isFeishu ? this.buildFeishuBody(input.payload, input.channel.secret) : JSON.stringify(input.payload);
     const headers: Record<string, string> = { ...input.channel.headers, 'Content-Type': 'application/json', 'Idempotency-Key': `${input.notificationId}:${input.channel.id}` };
     if (input.channel.secret) headers['X-Probe-Signature'] = this.signatures.sign(body, input.channel.secret);
-    const delivery = existing || this.deliveries.create({ notificationId: input.notificationId, channelId: input.channel.id, payload: input.payload, status: 'PENDING', attempts: 0 });
     if (!delivery.scheduleId) delivery.scheduleId = String(input.payload.scheduleId);
     if (!delivery.runId) delivery.runId = String(input.payload.runId);
     if (!delivery.eventType) delivery.eventType = String(input.payload.event) as NotificationModel['eventType'];
     delivery.attempts += 1;
     try {
-      const response = await this.http.post(input.channel.url, body, { headers, validateStatus: () => true });
+      const response = await this.http.post(input.channel.url, body, { headers, validateStatus: () => true, timeout: 10000 });
       const ok = response.status >= 200 && response.status < 300 && (!isFeishu || this.isFeishuSuccess(response.data));
       delivery.status = ok ? 'SUCCESS' : 'RETRY';
       delivery.responseStatus = response.status;
